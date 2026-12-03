@@ -51,7 +51,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /** Native bits the web app needs: open the Home Assistant app, launcher mode, keep-awake. */
-@CapacitorPlugin(name = "Nidorama")
+@CapacitorPlugin(name = "Dimora")
 public class NidoramaPlugin extends Plugin {
     private static final String[] HA_PACKAGES = {
         "io.homeassistant.companion.android",
@@ -295,7 +295,7 @@ public class NidoramaPlugin extends Plugin {
             android.app.PendingIntent pi = android.app.PendingIntent.getActivity(ctx, 1, open, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
             androidx.core.app.NotificationCompat.Builder b = new androidx.core.app.NotificationCompat.Builder(ctx, "alerts")
                 .setSmallIcon(R.drawable.ic_stat_nidorama)
-                .setContentTitle(call.getString("title", "Nidorama"))
+                .setContentTitle(call.getString("title", "Dimora"))
                 .setContentText(call.getString("text", ""))
                 .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(pi)
@@ -331,7 +331,7 @@ public class NidoramaPlugin extends Plugin {
         }
         try {
             android.content.ContentValues values = new android.content.ContentValues();
-            values.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, call.getString("name", "nidorama-backup.json"));
+            values.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, call.getString("name", "dimora-backup.json"));
             values.put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/json");
             Uri dest = getContext().getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
             if (dest == null) throw new Exception("could not write to Downloads");
@@ -350,7 +350,7 @@ public class NidoramaPlugin extends Plugin {
         try {
             File dir = new File(getContext().getCacheDir(), "share");
             dir.mkdirs();
-            File f = new File(dir, call.getString("name", "nidorama-backup.json"));
+            File f = new File(dir, call.getString("name", "dimora-backup.json"));
             try (OutputStream out = new FileOutputStream(f)) {
                 out.write(call.getString("text", "").getBytes(StandardCharsets.UTF_8));
             }
@@ -410,7 +410,7 @@ public class NidoramaPlugin extends Plugin {
         boolean ours = !owner.isEmpty() && lower.startsWith(prefix) && lower.indexOf("/releases/assets/", prefix.length()) > prefix.length()
             && lower.substring(prefix.length(), lower.indexOf("/releases/assets/", prefix.length())).matches("[a-z0-9_.-]+");
         if (!ours) {
-            call.reject("Not a Nidorama release");
+            call.reject("Not a Dimora release");
             return;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getContext().getPackageManager().canRequestPackageInstalls()) {
@@ -424,7 +424,7 @@ public class NidoramaPlugin extends Plugin {
         final String token = call.getString("token", "");
         // save = keep the file in Downloads and do not open the installer (going back to an older build).
         final boolean save = Boolean.TRUE.equals(call.getBoolean("save", false));
-        final String saveName = call.getString("name", "Nidorama.apk");
+        final String saveName = call.getString("name", "Dimora.apk");
         if (save && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             JSObject ret = new JSObject();
             ret.put("status", "unsupported");
@@ -506,7 +506,7 @@ public class NidoramaPlugin extends Plugin {
 
     private String sharedPath = null, sharedName = null;
 
-    /** Another app (a 3D scanning app) shared or opened a file with Nidorama: copy it in and tell the web app. */
+    /** Another app (a 3D scanning app) shared or opened a file with Dimora: copy it in and tell the web app. */
     private void readSharedFile(Intent intent) {
         String act = intent.getAction();
         Uri uri = Intent.ACTION_SEND.equals(act) ? (Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM)

@@ -1,6 +1,6 @@
-// Nidorama add-on server.
+// Dimora add-on server.
 //  1. Serves the web app, and proxies Home Assistant's WebSocket API (so ingress needs no token).
-//  2. Keeps shared files in a plain folder on the Home Assistant machine (default /share/nidorama):
+//  2. Keeps shared files in a plain folder on the Home Assistant machine (default /share/dimora):
 //       photos/   the user's photos            models/   imported 3D models
 //       renders/  finished photo renders       library/  .glb files the user drops in (their own model library)
 //       homes/    homes and dashboards shared with everyone in the household
@@ -16,7 +16,7 @@ import { readFileSync, existsSync, renameSync } from 'node:fs';
 import { WebSocketServer, WebSocket } from 'ws';
 
 const ROOT = path.resolve(process.env.NIDORAMA_WWW || '/app/www');
-const ASSETS = path.resolve(process.env.NIDORAMA_ASSETS || '/share/nidorama');
+const ASSETS = path.resolve(process.env.NIDORAMA_ASSETS || '/share/dimora');
 // The add-on's earlier name kept its files in another folder: bring that across once, if this one does not exist yet.
 try { const was = ASSETS.replace(/nidorama$/, 'diorama'); if (was !== ASSETS && existsSync(was) && !existsSync(ASSETS)) renameSync(was, ASSETS); } catch {}
 const PORT = +(process.env.PORT || 8099);
@@ -267,4 +267,4 @@ server.on('upgrade', (req, socket, head) => {
 });
 
 for (const k of KINDS) mkdir(path.join(ASSETS, k), { recursive: true }).catch(() => {});
-server.listen(PORT, () => console.log(`Nidorama ${version} on :${PORT} · files in ${ASSETS} · render engine ${CHROMIUM ? 'ready' : 'not installed'} · ${os.cpus().length} cores, ${(os.totalmem() / 2 ** 30).toFixed(1)} GB`));
+server.listen(PORT, () => console.log(`Dimora ${version} on :${PORT} · files in ${ASSETS} · render engine ${CHROMIUM ? 'ready' : 'not installed'} · ${os.cpus().length} cores, ${(os.totalmem() / 2 ** 30).toFixed(1)} GB`));

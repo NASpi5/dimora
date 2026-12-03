@@ -1,4 +1,4 @@
-// Finding Home Assistant on this network (#134), so a new phone in a home that already has Nidorama can
+// Finding Home Assistant on this network (#134), so a new phone in a home that already has Dimora can
 // join it in a tap. The Android app listens for Home Assistant's own announcement on the local network;
 // every version also tries the usual addresses. Nothing leaves the local network.
 import { discoverHomeAssistant } from './native.js';

@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="title_activity_main">Nidorama</string>
-    <string name="package_name">app.nidorama.controller</string>
-    <string name="custom_url_scheme">app.nidorama.controller</string>
+    <string name="title_activity_main">Dimora</string>
+    <string name="package_name">io.github.naspi5.dimora</string>
+    <string name="custom_url_scheme">io.github.naspi5.dimora</string>
 </resources>

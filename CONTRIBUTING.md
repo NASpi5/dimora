@@ -1,6 +1,6 @@
-# Contributing to Nidorama
+# Contributing to Dimora
 
-Thank you for wanting to help. Nidorama is developed in the open, and ideas, bug reports and code
+Thank you for wanting to help. Dimora is developed in the open, and ideas, bug reports and code
 are all welcome.
 
 ## Ideas and problems
@@ -25,7 +25,7 @@ can choose which builds your device receives in Settings → Updates.
 
 ## Licence of contributions
 
-Nidorama is licensed under the GNU Affero General Public License, version 3 (`LICENSE`), with
+Dimora is licensed under the GNU Affero General Public License, version 3 (`LICENSE`), with
 the additional permission for app stores described in `NOTICE`.
 
 There is no agreement to sign. **By contributing, you agree that your contribution is licensed

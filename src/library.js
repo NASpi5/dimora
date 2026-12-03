@@ -1,7 +1,7 @@
 // The 3D model library: ready-made furniture models from one or more sources.
 //
 //  • Poly Haven — a public catalogue of CC0 (public domain) models, fetched on demand.
-//  • The user's own Home Assistant library — .glb files dropped into the Nidorama add-on's folder.
+//  • The user's own Home Assistant library — .glb files dropped into the Dimora add-on's folder.
 //  • Any other source, linked by the address of an index file (see docs/model-sources.md).
 //
 // Whatever the source, choosing a model gives the app one .glb file, which is then stored like

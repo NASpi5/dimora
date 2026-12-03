@@ -1,4 +1,4 @@
-// Writes addon/nidorama/test/job.json: a small render job for the sample home, used to smoke-test
+// Writes addon/dimora/test/job.json: a small render job for the sample home, used to smoke-test
 // the add-on's render engine in CI.   node tools/make_render_test_job.mjs
 import { writeFileSync } from 'node:fs';
 import { sampleHome } from '../src/store.js';
@@ -9,5 +9,5 @@ const job = {
   cam: { cx: 4, cy: 4.1, zoom: 1, az: 0, off: [0, 0] },
   lights: level.lights.slice(0, 2).map((l) => [l.id, true, 1]),
 };
-writeFileSync(new URL('../addon/nidorama/test/job.json', import.meta.url), JSON.stringify(job));
+writeFileSync(new URL('../addon/dimora/test/job.json', import.meta.url), JSON.stringify(job));
 console.log('job written:', level.objects.length, 'objects');

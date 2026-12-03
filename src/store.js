@@ -97,7 +97,7 @@ const pointIn = ([x, y], poly) => { let inside = false; for (let i = 0, j = poly
 export function normalizeHome(data) {
   upgradeFile(data);
   if (!data || typeof data !== 'object' || !String(data.schema || '').startsWith('nidorama.home/')) {
-    throw new Error('This is not a Nidorama home file (missing "schema": "nidorama.home/1").');
+    throw new Error('This is not a Dimora home file (missing "schema": "nidorama.home/1").');
   }
   if (!Array.isArray(data.levels) || !data.levels.length) throw new Error('The home file has no levels.');
   const home = stripNotes(structuredClone(data));
@@ -212,7 +212,7 @@ export const getHome = (id) => lib.homes.find((h) => h.id === id);
 
 // ---------- the household's shared copy ----------
 // Dashboards marked "Only me" (private) never leave the user's own storage. Everything else in a
-// home is written to the Nidorama add-on's folder on the Home Assistant machine (homes/<id>.json),
+// home is written to the Dimora add-on's folder on the Home Assistant machine (homes/<id>.json),
 // which every person and device in the household reads. No cloud is involved. Newest save wins.
 const isShared = (d) => !d.private;
 const sharedCopy = (home) => ({ ...home, pages: (home.pages || []).filter(isShared), levels: home.levels.filter(isShared) });

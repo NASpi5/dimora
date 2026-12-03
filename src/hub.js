@@ -1,4 +1,4 @@
-// The integrations layer. Nidorama is a layer on top of whatever runs the home: each integration
+// The integrations layer. Dimora is a layer on top of whatever runs the home: each integration
 // (Home Assistant, Homey, …) is a connection with the same small interface — a map of entity
 // states and call(domain, service, data, entityIds) — and the hub presents them all as one.
 //

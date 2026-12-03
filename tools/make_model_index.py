@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Make an index.json for a folder of .glb models, so Nidorama can use it as a model library.
+"""Make an index.json for a folder of .glb models, so Dimora can use it as a model library.
 
     python3 tools/make_model_index.py /path/to/models --name "My furniture" --license "CC0"
 
 Put the folder (with the index.json this writes) anywhere a browser can fetch it, e.g. Home
 Assistant's /config/www/models → http://<home-assistant>:8123/local/models/index.json, then in
-Nidorama: More → Settings → Link another library. Sub-folders become categories. A picture with the
+Dimora: More → Settings → Link another library. Sub-folders become categories. A picture with the
 same name as a model (sofa.glb + sofa.jpg) is used as its thumbnail.
 
-(Models copied into the Nidorama add-on's own folder, /share/nidorama/library, need no index.)
+(Models copied into the Dimora add-on's own folder, /share/dimora/library, need no index.)
 """
 import argparse, json, pathlib
 

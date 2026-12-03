@@ -168,7 +168,7 @@ export function guideSample() {
   const kinds = [...new Set(CATALOG.map((c) => c.cat))].map((cat) => `${cat}: ${CATALOG.filter((c) => c.cat === cat).map((c) => c.id).join(', ')}`);
   const notes = {
     _guide: [
-      'This is a Nidorama home file (a floor plan with its devices). Keys starting with _ are notes for whoever writes a file like this. Leave them out of your own file; the app ignores them anyway.',
+      'This is a Dimora home file (a floor plan with its devices). Keys starting with _ are notes for whoever writes a file like this. Leave them out of your own file; the app ignores them anyway.',
       'Units: metres. x runs east (to the right), y runs south (down the page), z is height above the floor. Put the top-left outside corner of the home at [0, 0].',
       'The file must be plain JSON: no comments, no trailing commas, every id unique.',
       'levels: one entry per plan. A home with two storeys has two levels: "floor": 0 (ground) and "floor": 1, both with the same "place". Each level needs id, name, floor, place, ceilingHeight, walls and rooms; the other lists may be empty [].',

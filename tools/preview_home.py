@@ -1,4 +1,4 @@
-"""Draw a top-down preview of a Nidorama home.json (independent of any app code). Usage: preview_home.py home.json out.png"""
+"""Draw a top-down preview of a Dimora home.json (independent of any app code). Usage: preview_home.py home.json out.png"""
 import json, math, sys
 import matplotlib
 matplotlib.use("Agg")

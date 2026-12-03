@@ -1,9 +1,9 @@
 # 3D model libraries
 
-Nidorama's built-in furniture is simple block shapes. Any object can use a real 3D model instead
+Dimora's built-in furniture is simple block shapes. Any object can use a real 3D model instead
 (Edit plan → select it → *Use a 3D model*, or Furnish → *Realistic 3D models…*). Models come from
 **libraries**; picking one downloads a single `.glb`, stores it on the device and, when the
-Nidorama add-on is installed, in `/share/nidorama/models` so every device gets it.
+Dimora add-on is installed, in `/share/dimora/models` so every device gets it.
 
 ## 1. Poly Haven (on by default)
 
@@ -18,7 +18,7 @@ until you open the picker. Switch it off in More → Settings → 3D model libra
 
 ## 2. Your own Home Assistant library
 
-With the Nidorama add-on installed, copy `.glb` files into **`/share/nidorama/library`** on the Home
+With the Dimora add-on installed, copy `.glb` files into **`/share/dimora/library`** on the Home
 Assistant machine (Samba, File editor or SSH add-ons). One level of sub-folders is allowed and
 becomes the category (`library/Sofas/my-sofa.glb`). A picture with the same name
 (`my-sofa.jpg`) is shown as its thumbnail. They appear in the picker as *Your Home Assistant

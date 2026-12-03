@@ -1,5 +1,5 @@
 {
-  "name": "nidorama-addon",
+  "name": "dimora-addon",
   "private": true,
   "type": "module",
   "dependencies": {

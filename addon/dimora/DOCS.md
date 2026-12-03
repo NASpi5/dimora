@@ -1,14 +1,14 @@
-# Nidorama add-on
+# Dimora add-on
 
 ## What the add-on is for
 
-You can use Nidorama without it, as an app or in a browser. The add-on adds:
+You can use Dimora without it, as an app or in a browser. The add-on adds:
 
-- **Nidorama in the sidebar** of Home Assistant, on any device, with no extra sign-in.
+- **Dimora in the sidebar** of Home Assistant, on any device, with no extra sign-in.
 - **One household.** Every device connected to this Home Assistant shares the same homes,
   plans and widget dashboards. A change on one device appears on the others within about a
   minute. A dashboard marked "Only me" stays on the device it was made on.
-- **A shared folder** for photos, 3D models and your model library: `/share/nidorama`. You can
+- **A shared folder** for photos, 3D models and your model library: `/share/dimora`. You can
   reach it with the Samba or File editor add-ons.
 - **Photo renders** made on the Home Assistant machine instead of a tablet.
 
@@ -16,9 +16,9 @@ You can use Nidorama without it, as an app or in a browser. The add-on adds:
 
 1. Install this add-on and start it.
 2. Turn on **Show in sidebar**.
-3. Open Nidorama from the sidebar, or open the Android app and sign in to this Home Assistant
+3. Open Dimora from the sidebar, or open the Android app and sign in to this Home Assistant
    (Settings and more → Settings → Home Assistant). The app finds the add-on by itself; its
-   Home Assistant screen then shows **Nidorama add-on: Connected**.
+   Home Assistant screen then shows **Dimora add-on: Connected**.
 
 If the app says the add-on is not found, check that port 8765 is set under this add-on's
 **Network** settings, then type `http://<your Home Assistant address>:8765` into "Add-on

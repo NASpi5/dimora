@@ -1,6 +1,6 @@
 {
-  "appId": "app.nidorama.controller",
-  "appName": "Nidorama",
+  "appId": "io.github.naspi5.dimora",
+  "appName": "Dimora",
   "webDir": "dist",
   "server": {
     "androidScheme": "http",

@@ -24,7 +24,7 @@ public final class UpdateNotifier {
         if (!nm.areNotificationsEnabled()) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, "App updates", NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setDescription("Tells you when a new version of Nidorama can be installed");
+            ch.setDescription("Tells you when a new version of Dimora can be installed");
             ctx.getSystemService(NotificationManager.class).createNotificationChannel(ch);
         }
         Intent open = new Intent(ctx, MainActivity.class)
@@ -34,7 +34,7 @@ public final class UpdateNotifier {
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_nidorama)
             .setContentTitle("Update available")
-            .setContentText("Nidorama " + version + " is ready. Would you like to install?")
+            .setContentText("Dimora " + version + " is ready. Would you like to install?")
             .setContentIntent(pi)
             .setAutoCancel(true)
             .addAction(0, "Install", pi);

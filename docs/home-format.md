@@ -1,4 +1,4 @@
-# Nidorama home format — `nidorama.home/1`
+# Dimora home format — `nidorama.home/1`
 
 One JSON file per home (`homes/<id>/home.json`). Renderer-agnostic: no SVG, screen or camera data.
 

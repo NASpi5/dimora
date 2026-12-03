@@ -1,4 +1,4 @@
-// The render engine page. The Nidorama add-on opens this in a headless browser on the Home Assistant
+// The render engine page. The Dimora add-on opens this in a headless browser on the Home Assistant
 // machine: it fetches one job, builds the same scene the app shows, path-traces it and hands the
 // picture back. No interface, no Home Assistant connection.
 import './style.css';

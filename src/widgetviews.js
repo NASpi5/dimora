@@ -122,7 +122,7 @@ function clockView(c) {
         h('button', { class: 'round small', 'aria-label': `Delete alarm ${a.time}`, onclick: () => save((l) => l.splice(l.findIndex((q) => q.id === a.id), 1), redraw) }, icon('trash')))),
       !alarms.length ? h('p', { class: 'hint' }, 'No alarms yet.') : null,
       h('div', { class: 'row' }, add, h('button', { class: 'wide ghost', onclick: () => { if (!add.value) return toast('Choose a time first'); const label = prompt('A name for this alarm (optional)', '') || ''; save((l) => l.push({ id: uid('al'), time: add.value, label: label.trim(), on: true }), redraw); } }, icon('plus'), 'Add alarm')),
-      h('p', { class: 'hint' }, 'Alarms are kept on this device and ring here while Nidorama is open, which suits a wall tablet. They do not ring if the app is closed.')];
+      h('p', { class: 'hint' }, 'Alarms are kept on this device and ring here while Dimora is open, which suits a wall tablet. They do not ring if the app is closed.')];
   }, { every: 1000 });
 }
 

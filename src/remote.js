@@ -1,4 +1,4 @@
-// The Nidorama add-on on the Home Assistant machine: shared folder for photos, models and renders,
+// The Dimora add-on on the Home Assistant machine: shared folder for photos, models and renders,
 // the user's own model library, and the render engine. Optional — the app works without it.
 import { setRemoteFetcher } from './blobs.js';
 
@@ -28,7 +28,7 @@ export async function connectAddon({ haUrl, token, addonUrl }) {
 }
 
 export async function addon(pathname, opts = {}) {
-  if (!remote.base) throw new Error('The Nidorama add-on is not reachable.');
+  if (!remote.base) throw new Error('The Dimora add-on is not reachable.');
   const r = await fetch(remote.base + pathname, { ...opts, headers: { ...remote.headers, ...(opts.headers || {}) } });
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `The add-on answered ${r.status}`);
   return r;

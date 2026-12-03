@@ -4,7 +4,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'addon/nidorama/screenshots/**', 'public/icon.svg', '.github/workflows/site.yml']
+    paths: ['site/**', 'addon/dimora/screenshots/**', 'public/icon.svg', '.github/workflows/site.yml']
   workflow_dispatch:
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
           mkdir -p _site/screenshots
           cp site/* _site/
           cp public/icon.svg _site/
-          cp addon/nidorama/screenshots/*.png _site/screenshots/
+          cp addon/dimora/screenshots/*.png _site/screenshots/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
