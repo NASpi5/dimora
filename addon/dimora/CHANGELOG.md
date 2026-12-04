@@ -2,6 +2,9 @@
 
 ## 0.30.0
 - Dimora: Nidorama 0.29.0 under its own name, icon and app id, so it installs beside Nidorama. Based on Nidorama, by the Nidorama authors
+- Start from an address: type your address and Dimora draws the outside of your building from OpenStreetMap, with a plan for each floor, the roof, a first guess at the windows and front door, and the buildings and street around it. Nothing is sent until you press Look up
+- Walls shared with the house next door are found and get no windows; a terrace's roof runs from one party wall to the other
+- Try a London terrace: a made-up Victorian terraced house, furnished, with pretend devices and the houses next door
 - The add-on keeps its files in /share/dimora and answers on port 8766, so it can sit next to the Nidorama add-on
 
 ## 0.29.0

@@ -65,6 +65,7 @@ jobs:
       - name: Build web app
         run: |
           npm ci
+          npm test
           npm run build
         env:
           NIDORAMA_VERSION: ${{ steps.v.outputs.version }}

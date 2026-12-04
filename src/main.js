@@ -10,11 +10,12 @@ import { NidoramaScene, STYLES } from './scene.js';
 import { HAConnection } from './ha.js';
 import { Hub } from './hub.js';
 import { HomeyConnection } from './homey.js';
-import { lib, device, saveDevice, initStore, onLibraryChange, newHome, sampleHome, importHome, exportHome, deleteHome, getHome, homeEntities, mutate, syncWithHA, syncHousehold, newLevel, saveNow, sampleFile, readHomeText } from './store.js';
+import { lib, device, saveDevice, initStore, onLibraryChange, newHome, sampleHome, terraceHome, addHome, importHome, exportHome, deleteHome, getHome, homeEntities, mutate, syncWithHA, syncHousehold, newLevel, saveNow, sampleFile, readHomeText } from './store.js';
 import { app, h, nodes, icon, iconOf, pickFile, st, toggle, setBrightness, stateText, toggleBtn, slider, sliding, throttled, row, menuItem, seg, modal, isOn, brightnessPct, isDimmable, domainOf, toneClass, toast } from './ui.js';
 import { runSteps } from './steps.js';
 import { startAlerts, alertsSettings } from './alerts.js';
 import { openSketchGuide } from './sketchguide.js';
+import { openAddressImport } from './addressimport.js';
 import { siteOf, makeSite, upgradeSite, planLevels, floorOf, placeOf, outlineBox, newPiece, roofLevel, floorName } from './site.js';
 import { upgradeFile } from './legacy.js';
 import { webPanel, viewUrl } from './webpanel.js';
@@ -890,9 +891,18 @@ function renderWelcome() {
     h('div', { class: 'row units-row' }, h('div', { class: 'row-label' }, 'Units'),
       seg([['metric', 'Metric'], ['imperial', 'Imperial']], app.units, (v) => { setUnits(v); renderWelcome(); })),
     h('button', { class: 'wide primary', onclick: createHome }, icon('plus'), 'Create a home'),
+    h('button', { class: 'wide', onclick: addressImport }, icon('compass'), 'Start from an address'),
     h('button', { class: 'wide', onclick: () => sketchGuide() }, icon('edit'), 'Make a plan from a paper sketch'),
     h('button', { class: 'wide', onclick: () => fileInput.click() }, icon('file'), 'Import a home file, or restore a backup'),
-    h('button', { class: 'wide ghost', onclick: () => { const hm = sampleHome(); ensureDemoEntities(); show({ homeId: hm.id, kind: 'level', id: hm.levels[0].id }); } }, icon('star'), 'Try the sample home')));
+    h('button', { class: 'wide ghost', onclick: () => { const hm = sampleHome(); ensureDemoEntities(); show({ homeId: hm.id, kind: 'level', id: hm.levels[0].id }); } }, icon('star'), 'Try the sample home'),
+    h('button', { class: 'wide ghost', onclick: () => { const hm = terraceHome(); ensureDemoEntities(); show({ homeId: hm.id, kind: 'level', id: hm.levels[0].id }); } }, icon('home'), 'Try a London terrace')));
+}
+/** Start from an address (Dimora): the outside of the building from OpenStreetMap, opened in edit mode to draw the rooms. */
+function addressImport() {
+  openAddressImport({
+    onHome: (home) => { addHome(home); editMode = true; show({ homeId: home.id, kind: 'level', id: home.levels[0].id }); applyEditChrome(); },
+    onDraw: createHome,
+  });
 }
 /** A home file's plans added to an existing home as new plan dashboards (#93). Returns the first one. */
 function addPlansFromText(hm, text, name) {
@@ -940,13 +950,14 @@ async function deviceList() {
     .sort((a, b) => a.room.localeCompare(b.room) || a.id.localeCompare(b.id));
   return { about: 'Devices in my home, for making a floor-plan home file. Use these ids exactly; never invent one.', devices };
 }
-/** The three ways to begin a home of one's own, as on the welcome screen (#124). */
+/** The ways to begin a home of one's own, as on the welcome screen (#124). */
 function startOwnHome() {
   const close = modal(h('div', { class: 'menu' },
     h('div', { class: 'panel-head' }, h('h2', {}, 'Start my own home'), h('button', { class: 'round small', 'aria-label': 'Close', onclick: () => close() }, icon('close'))),
     h('p', { class: 'hint pad' }, 'The sample stays here until you delete it, so you can come back to it.'),
     h('div', { class: 'stack pad' },
       h('button', { class: 'wide primary', onclick: () => { close(); createHome(); } }, icon('plus'), 'Draw it myself'),
+      h('button', { class: 'wide', onclick: () => { close(); addressImport(); } }, icon('compass'), 'Start from an address'),
       h('button', { class: 'wide', onclick: () => { close(); sketchGuide(); } }, icon('edit'), 'Make a plan from a paper sketch'),
       h('button', { class: 'wide', onclick: () => { close(); fileInput.click(); } }, icon('file'), 'Import a home file'))));
 }
@@ -1058,7 +1069,7 @@ let moreOpen = false; // whether "Settings and more" is open in the More menu; c
 function moreSheet() {
   const hm = home(), c = app.conn, items = [];
   // Trying the sample: a clear way to begin one's own home (#124).
-  if (hm && !editMode && (hm.sample || hm.name === 'Sample cottage')) items.push(menuItem('plus', 'Start my own home', 'draw it, from a paper sketch, or a home file', () => { closeSheet(); startOwnHome(); }, icon('chevron')), h('div', { class: 'msep' }));
+  if (hm && !editMode && (hm.sample || hm.name === 'Sample cottage')) items.push(menuItem('plus', 'Start my own home', 'draw it, from an address, a paper sketch or a home file', () => { closeSheet(); startOwnHome(); }, icon('chevron')), h('div', { class: 'msep' }));
   if (hm) {
     items.push(h('div', { class: 'menu-title' }, 'Shortcuts'));
     if (editMode) {

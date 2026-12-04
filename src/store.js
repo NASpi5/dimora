@@ -3,6 +3,7 @@
 // Saved on the device, and mirrored into Home Assistant (per-user data) so other devices get them.
 import { upgradeSite } from './site.js';
 import { buildSample, guideSample } from './sample.js';
+import { buildTerrace } from './terrace.js';
 import { upgradeFile, oldKey, carryOver } from './legacy.js'; // first: it brings settings across before they are read
 import { uid, makeObject, CATALOG } from './catalog.js';
 import { cleanModel, modelToItem } from './models.js';
@@ -63,6 +64,16 @@ export function newHome(name = 'My home') {
 /** A small furnished example, so the app can be explored before drawing anything. */
 export function sampleHome() {
   const home = buildSample();
+  lib.homes.push(home);
+  saveLibrary('homes');
+  return home;
+}
+/** The made-up London terrace (Dimora), another furnished example. */
+export function terraceHome() {
+  return addHome(buildTerrace());
+}
+/** A home made elsewhere in the app (from an address, for example), added to this device's library. */
+export function addHome(home) {
   lib.homes.push(home);
   saveLibrary('homes');
   return home;

@@ -13,6 +13,15 @@ there.
 
 ## What Dimora adds
 
+- **Start from an address.** Type the address of your building and Dimora draws its outside from
+  [OpenStreetMap](https://www.openstreetmap.org/copyright): the outline, one plan per floor, the
+  roof, a first guess at the front door and the windows, and the buildings and street around it on
+  the whole-site view. Walls shared with the house next door get no windows, and a terrace's roof
+  runs from one party wall to the other. You then draw the rooms inside. Nothing is sent anywhere
+  until you press Look up, and the address is not kept in the home.
+- **A London terrace to try.** A made-up Victorian terraced house: hall and stairs, a knocked-through
+  front and dining room, a kitchen in the back extension with a side return, two bedrooms and a
+  bathroom upstairs, a slate roof, and the houses next door. Every device in it is pretend.
 - **Its own name, icon and app id** (`io.github.naspi5.dimora`), so it installs beside Nidorama,
   and an add-on that keeps its files in `/share/dimora`.
 
@@ -52,15 +61,18 @@ answers on port 8766 for wall tablets and browsers. It can be installed next to 
 
 - `src/`: the web app. `scene.js` (three.js renderer and styles), `editor.js` (designer),
   `dashboard.js` (home pages), `store.js` (library, import/export, sync), `ha.js` (Home Assistant).
+  Dimora's additions: `osm.js` and `addressimport.js` (start from an address), `terrace.js`
+  (the London terrace).
 - `android/`: Capacitor shell for the APK (launcher mode, open-HA-app button, file export).
 - `addon/dimora/`, `Dockerfile.addon`, `repository.yaml`: the Home Assistant add-on.
-- `docs/home-format.md`: the home file format.
+- `docs/home-format.md`: the home file format. `test/`: tests for the address importer.
 
 ## Developing
 
 ```sh
 npm install
 npm run dev            # http://localhost:5173
+npm test               # the address importer, on a made-up street (no network)
 npm run android:sync   # build + copy into android/ (then open android/ in Android Studio)
 ```
 
@@ -71,3 +83,5 @@ described in [`NOTICE`](NOTICE): see [`LICENSE`](LICENSE). Dimora's changes are 
 licence. "Nidorama" and its icon belong to the Nidorama project and are not used for this fork:
 see [`TRADEMARKS.md`](TRADEMARKS.md), the Nidorama project's policy, which Dimora follows.
 
+Map data used by "Start from an address" is © OpenStreetMap contributors, available under the
+Open Database Licence; none of it is bundled with the app.
