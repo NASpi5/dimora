@@ -1,7 +1,7 @@
 name: Dimora
-version: "0.29.0"
+version: "0.30.0"
 slug: dimora
-description: Floor-plan home controller — look down into your home and tap the things in it.
+description: Floor-plan home controller, a fork of Nidorama. Look down into your home and tap the things in it.
 url: https://github.com/NASpi5/dimora
 arch:
   - aarch64
@@ -19,7 +19,7 @@ homeassistant_api: true
 map:
   - share:rw
 ports:
-  8099/tcp: 8765
+  8099/tcp: 8766
 ports_description:
   8099/tcp: Dimora on the LAN (wall tablets, browsers)
 options:

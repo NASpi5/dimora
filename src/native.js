@@ -3,7 +3,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App } from '@capacitor/app';
 
 export const isNative = Capacitor.isNativePlatform();
-const Native = isNative ? registerPlugin('Dimora') : null;
+const Native = isNative ? registerPlugin('Nidorama') : null;
 
 export async function openHomeAssistantApp(fallbackUrl) {
   if (Native) {

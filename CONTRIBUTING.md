@@ -37,4 +37,10 @@ licence, and not code your employer owns unless they agree.
 
 ## Name and logo
 
-See `TRADEMARKS.md`. The licence covers the code, not the name.
+Dimora is a fork of Nidorama. `TRADEMARKS.md` is the Nidorama project's policy for its own name and
+icon, which this fork follows. The licence covers the code, not the names.
+
+## Changes that also suit Nidorama
+
+Fixes and features that are not specific to this fork are worth offering to Nidorama as well, at
+https://github.com/Nidorrery/Nidorama.

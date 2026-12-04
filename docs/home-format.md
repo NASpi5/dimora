@@ -1,4 +1,7 @@
-# Dimora home format — `nidorama.home/1`
+# Home format: `nidorama.home/1`
+
+Dimora reads and writes Nidorama's home format, under the same schema name, so home files move
+between the two apps. Dimora's additions are at the end; Nidorama draws them too, or leaves them out.
 
 One JSON file per home (`homes/<id>/home.json`). Renderer-agnostic: no SVG, screen or camera data.
 
@@ -121,7 +124,17 @@ Materials so far: `timber-dark`, `marble-tile`, `mosaic-tile`, `decking`, `stair
   furniture `{ kind, at }` may name one of them.
 - v0.29: a part with `cut: true` is a cut-out: not drawn, it removes its shape from the parts of the same object it overlaps
   (`src/cuts.js`, three-bvh-csg). Older versions draw it as an ordinary part.
-- Dimora: `sources: [{ name, credit, licence, licenceUrl, url, what, ref }]` — data the home was made from, with the
-  credit its licence asks for (shown under the home's "Data sources"). `imported: { from: 'address', at, osm, guessed[],
-  partyWalls, turn }` — a draft made by "Start from the address" (`src/importer.js`): which OpenStreetMap building, and
-  what had to be guessed. `walls[].party: true` — a wall shared with the building next door (no windows there).
+
+## Dimora additions (still `nidorama.home/1`)
+
+- `sources[]`: where parts of the home came from, for credit: `{ name, text, licence, url, what }`. A home made
+  with "Start from an address" has `{ name: "OpenStreetMap", text: "© OpenStreetMap contributors", licence:
+  "ODbL 1.0", url: "https://www.openstreetmap.org/copyright", what }`. Keep it when you share such a file.
+  No address, coordinates or map ids are written into the home.
+- `objects[].kind: "building"`: a plain block standing for a building that is not part of the home (the houses
+  next door, on the whole-site dashboard). It is only its `parts` (boxes, and `wedge` parts for roof slopes) and
+  its `rotation`; it has no catalogue entry.
+- A home made from an address has one plan dashboard per floor, each with the outside walls (`exterior`, 0.3 m,
+  the outside face in `sides.l`) and one area covering the whole floor, a roof dashboard on the floor above the
+  top one, and the whole-site dashboard. All its plan and roof dashboards share one `place`, turned so the
+  building's walls run along the plan's grid.

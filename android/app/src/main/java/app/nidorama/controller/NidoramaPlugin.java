@@ -51,7 +51,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /** Native bits the web app needs: open the Home Assistant app, launcher mode, keep-awake. */
-@CapacitorPlugin(name = "Dimora")
+@CapacitorPlugin(name = "Nidorama")
 public class NidoramaPlugin extends Plugin {
     private static final String[] HA_PACKAGES = {
         "io.homeassistant.companion.android",
@@ -331,7 +331,7 @@ public class NidoramaPlugin extends Plugin {
         }
         try {
             android.content.ContentValues values = new android.content.ContentValues();
-            values.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, call.getString("name", "dimora-backup.json"));
+            values.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, call.getString("name", "nidorama-backup.json"));
             values.put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/json");
             Uri dest = getContext().getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
             if (dest == null) throw new Exception("could not write to Downloads");
@@ -350,7 +350,7 @@ public class NidoramaPlugin extends Plugin {
         try {
             File dir = new File(getContext().getCacheDir(), "share");
             dir.mkdirs();
-            File f = new File(dir, call.getString("name", "dimora-backup.json"));
+            File f = new File(dir, call.getString("name", "nidorama-backup.json"));
             try (OutputStream out = new FileOutputStream(f)) {
                 out.write(call.getString("text", "").getBytes(StandardCharsets.UTF_8));
             }

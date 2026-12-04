@@ -10,11 +10,12 @@ import { NidoramaScene, STYLES } from './scene.js';
 import { HAConnection } from './ha.js';
 import { Hub } from './hub.js';
 import { HomeyConnection } from './homey.js';
-import { lib, device, saveDevice, initStore, onLibraryChange, newHome, sampleHome, importHome, exportHome, deleteHome, getHome, homeEntities, mutate, syncWithHA, syncHousehold, newLevel, saveNow, sampleFile, readHomeText } from './store.js';
+import { lib, device, saveDevice, initStore, onLibraryChange, newHome, sampleHome, terraceHome, addHome, importHome, exportHome, deleteHome, getHome, homeEntities, mutate, syncWithHA, syncHousehold, newLevel, saveNow, sampleFile, readHomeText } from './store.js';
 import { app, h, nodes, icon, iconOf, pickFile, st, toggle, setBrightness, stateText, toggleBtn, slider, sliding, throttled, row, menuItem, seg, modal, isOn, brightnessPct, isDimmable, domainOf, toneClass, toast } from './ui.js';
 import { runSteps } from './steps.js';
 import { startAlerts, alertsSettings } from './alerts.js';
 import { openSketchGuide } from './sketchguide.js';
+import { openAddressImport } from './addressimport.js';
 import { siteOf, makeSite, upgradeSite, planLevels, floorOf, placeOf, outlineBox, newPiece, roofLevel, floorName } from './site.js';
 import { upgradeFile } from './legacy.js';
 import { webPanel, viewUrl } from './webpanel.js';
@@ -890,10 +891,22 @@ function renderWelcome() {
     h('div', { class: 'row units-row' }, h('div', { class: 'row-label' }, 'Units'),
       seg([['metric', 'Metric'], ['imperial', 'Imperial']], app.units, (v) => { setUnits(v); renderWelcome(); })),
     h('button', { class: 'wide primary', onclick: createHome }, icon('plus'), 'Create a home'),
+    h('button', { class: 'wide', onclick: addressImport }, icon('compass'), 'Start from an address'),
     h('button', { class: 'wide', onclick: () => sketchGuide() }, icon('edit'), 'Make a plan from a paper sketch'),
-    h('button', { class: 'wide', onclick: () => homeFromAddressSheet() }, icon('compass'), 'Start from the address (the outside, as a draft)'),
     h('button', { class: 'wide', onclick: () => fileInput.click() }, icon('file'), 'Import a home file, or restore a backup'),
-    h('button', { class: 'wide ghost', onclick: () => { const hm = sampleHome(); ensureDemoEntities(); show({ homeId: hm.id, kind: 'level', id: hm.levels[0].id }); } }, icon('star'), 'Try the sample home')));
+    h('button', { class: 'wide ghost', onclick: () => { const hm = sampleHome(); ensureDemoEntities(); show({ homeId: hm.id, kind: 'level', id: hm.levels[0].id }); } }, icon('star'), 'Try the sample home'),
+    h('button', { class: 'wide ghost', onclick: () => { const hm = terraceHome(); ensureDemoEntities(); show({ homeId: hm.id, kind: 'level', id: hm.levels[0].id }); } }, icon('home'), 'Try a London terrace')));
+}
+/** Where parts of a home came from (`sources`, such as OpenStreetMap for a home started from an address), for Data sources. */
+function sourcesText(hm) {
+  return (hm.sources || []).map((s) => `${s.what ? `${s.what}: ` : ''}${s.name}, ${s.text || s.credit || ''}${s.licence ? `, ${s.licence}` : ''}${s.url ? `\n${s.url}` : ''}`).join('\n\n');
+}
+/** Start from an address (Dimora): the outside of the building from OpenStreetMap, opened in edit mode to draw the rooms. */
+function addressImport() {
+  openAddressImport({
+    onHome: (home) => { addHome(home); editMode = true; show({ homeId: home.id, kind: 'level', id: home.levels[0].id }); applyEditChrome(); },
+    onDraw: createHome,
+  });
 }
 /** A home file's plans added to an existing home as new plan dashboards (#93). Returns the first one. */
 function addPlansFromText(hm, text, name) {
@@ -941,53 +954,16 @@ async function deviceList() {
     .sort((a, b) => a.room.localeCompare(b.room) || a.id.localeCompare(b.id));
   return { about: 'Devices in my home, for making a floor-plan home file. Use these ids exactly; never invent one.', devices };
 }
-/** The three ways to begin a home of one's own, as on the welcome screen (#124). */
+/** The ways to begin a home of one's own, as on the welcome screen (#124). */
 function startOwnHome() {
   const close = modal(h('div', { class: 'menu' },
     h('div', { class: 'panel-head' }, h('h2', {}, 'Start my own home'), h('button', { class: 'round small', 'aria-label': 'Close', onclick: () => close() }, icon('close'))),
     h('p', { class: 'hint pad' }, 'The sample stays here until you delete it, so you can come back to it.'),
     h('div', { class: 'stack pad' },
       h('button', { class: 'wide primary', onclick: () => { close(); createHome(); } }, icon('plus'), 'Draw it myself'),
+      h('button', { class: 'wide', onclick: () => { close(); addressImport(); } }, icon('compass'), 'Start from an address'),
       h('button', { class: 'wide', onclick: () => { close(); sketchGuide(); } }, icon('edit'), 'Make a plan from a paper sketch'),
-      h('button', { class: 'wide', onclick: () => { close(); homeFromAddressSheet(); } }, icon('compass'), 'Start from the address'),
       h('button', { class: 'wide', onclick: () => { close(); fileInput.click(); } }, icon('file'), 'Import a home file'))));
-}
-/** Credits for data a home was made from (OpenStreetMap's licence asks for them wherever the result is shown). */
-function sourcesText(hm) {
-  return (hm.sources || []).map((s) => `${s.what ? `${s.what[0].toUpperCase()}${s.what.slice(1)}: ` : ''}${s.name}, ${s.credit || ''}${s.licence ? `, ${s.licence}` : ''}${s.url ? `\n${s.url}` : ''}`).join('\n\n')
-    + (hm.imported?.guessed?.length ? `\n\nGuessed, as the map did not say: ${hm.imported.guessed.join(', ')}.` : '');
-}
-/** A draft of the outside of a home from its address (src/importer.js). Nothing leaves the device until Import is pressed. */
-function homeFromAddressSheet() {
-  const input = h('input', { type: 'text', placeholder: 'e.g. 12 Example Road, London', autocomplete: 'street-address' });
-  const status = h('p', { class: 'hint pad' });
-  const go = h('button', { class: 'wide primary' }, icon('compass'), 'Import the outside');
-  const close = modal(h('div', { class: 'menu' },
-    h('div', { class: 'panel-head' }, h('h2', {}, 'Start from the address'), h('button', { class: 'round small', 'aria-label': 'Close', onclick: () => close() }, icon('close'))),
-    h('p', { class: 'hint pad' }, 'Dimora drafts the outside of the building from OpenStreetMap: its outline, how many floors it has and its roof, with shared walls to the neighbours. Rooms, doors and windows are yours to draw. Anything the map does not say is guessed, and you are told what.'),
-    h('p', { class: 'hint pad' }, 'When you press Import, the address you type goes to OpenStreetMap\'s address search (nominatim.openstreetmap.org), and the point it finds goes to an OpenStreetMap building service (overpass-api.de). Nothing else leaves this device, and nothing is sent before then.'),
-    h('div', { class: 'stack pad' }, h('label', {}, 'Address', input), go, status),
-    h('p', { class: 'hint pad' }, 'Map data © OpenStreetMap contributors, under the Open Database Licence (openstreetmap.org/copyright).')));
-  const run = async () => {
-    const text = input.value.trim();
-    if (!text || go.disabled) return;
-    go.disabled = true; status.textContent = 'Looking up the address…';
-    try {
-      const { homeFromAddress } = await import('./importer.js');
-      const draft = await homeFromAddress(text);
-      const hm = await importHome(JSON.stringify(draft));
-      close();
-      editMode = true;
-      show({ homeId: hm.id, kind: 'level', id: hm.levels[0].id });
-      applyEditChrome();
-      toast(`Drafted from OpenStreetMap: ${hm.levels.filter((L) => !L.roof).length} floor${hm.levels.filter((L) => !L.roof).length === 1 ? '' : 's'} and a roof.${draft.imported.guessed.length ? ` Guessed: ${draft.imported.guessed.join(', ')}.` : ''}`);
-    } catch (e) {
-      status.textContent = e.message || String(e);
-    } finally { go.disabled = false; }
-  };
-  go.onclick = run;
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
-  setTimeout(() => input.focus(), 50);
 }
 function createHome() {
   const name = prompt('Name of the home', 'My home');
@@ -1097,7 +1073,7 @@ let moreOpen = false; // whether "Settings and more" is open in the More menu; c
 function moreSheet() {
   const hm = home(), c = app.conn, items = [];
   // Trying the sample: a clear way to begin one's own home (#124).
-  if (hm && !editMode && (hm.sample || hm.name === 'Sample cottage')) items.push(menuItem('plus', 'Start my own home', 'draw it, from a paper sketch, or a home file', () => { closeSheet(); startOwnHome(); }, icon('chevron')), h('div', { class: 'msep' }));
+  if (hm && !editMode && (hm.sample || hm.name === 'Sample cottage')) items.push(menuItem('plus', 'Start my own home', 'draw it, from an address, a paper sketch or a home file', () => { closeSheet(); startOwnHome(); }, icon('chevron')), h('div', { class: 'msep' }));
   if (hm) {
     items.push(h('div', { class: 'menu-title' }, 'Shortcuts'));
     if (editMode) {
@@ -1319,7 +1295,7 @@ function placesSheet() {
   if (editMode) items.push(h('div', { class: 'btns pad' },
     h('button', { class: 'wide', onclick: () => { closeSheet(); createHome(); } }, icon('plus'), 'New home'),
     h('button', { class: 'wide', onclick: () => { closeSheet(); fileInput.click(); } }, icon('file'), 'Import file')),
-    h('div', { class: 'btns pad' }, h('button', { class: 'wide ghost', onclick: () => { closeSheet(); homeFromAddressSheet(); } }, icon('compass'), 'New home from an address')));
+    h('div', { class: 'btns pad' }, h('button', { class: 'wide ghost', onclick: () => { closeSheet(); addressImport(); } }, icon('compass'), 'New home from an address')));
   return h('div', { class: 'menu' + (editMode ? ' editing-menu' : '') }, h('div', { class: 'menu-head places-head' }, h('span', { class: 'grow' }, editMode ? 'Edit homes and dashboards' : 'Homes and dashboards')), items);
 }
 
@@ -1825,7 +1801,10 @@ function settingsSheet() {
     __DONATE_URL__ ? h('button', { class: 'wide ghost pad-x', onclick: () => supportNote() }, icon('heart'), 'Support Dimora') : null,
     h('button', { class: 'version-line', onclick: tapVersion }, `Dimora v${VERSION}`),
     // The licence asks that everyone using the app can get its source.
-    __REPO__ ? h('p', { class: 'hint pad' }, 'Dimora is free software under the GNU Affero General Public License, version 3. ', h('a', { href: `https://github.com/${__REPO__}`, target: '_blank', rel: 'noopener' }, 'Source code and licence'), ' · ', h('a', { href: 'https://nidorama.io', target: '_blank', rel: 'noopener' }, 'nidorama.io')) : null));
+    // It is a fork, so the credit to Nidorama stays with it.
+    h('p', { class: 'hint pad' }, 'Dimora is free software under the GNU Affero General Public License, version 3, based on ',
+      h('a', { href: 'https://github.com/Nidorrery/Nidorama', target: '_blank', rel: 'noopener' }, 'Nidorama'), ' by the Nidorama authors. ',
+      __REPO__ ? h('a', { href: `https://github.com/${__REPO__}`, target: '_blank', rel: 'noopener' }, 'Source code and licence') : null)));
   return body;
 }
 
@@ -2062,10 +2041,10 @@ function addonGuide() {
     step(3, 'Install it',
       h('p', { class: 'hint' }, 'Find Dimora in the store (refresh if it is not there yet), open it, Install, then Start. Turn on "Show in sidebar".')),
     step(4, 'Back here',
-      h('p', { class: 'hint' }, 'This app finds the add-on by itself; the Home Assistant screen then shows "Dimora add-on: Connected". If it does not, check port 8765 in the add-on\'s Network settings and type http://your-home-assistant:8765 into "Add-on address".'))));
+      h('p', { class: 'hint' }, 'This app finds the add-on by itself; the Home Assistant screen then shows "Dimora add-on: Connected". If it does not, check port 8766 in the add-on\'s Network settings and type http://your-home-assistant:8765 into "Add-on address".'))));
 }
 function addonSection(redraw) {
-  const addonIn = h('input', { type: 'url', value: device.addonUrl || '', placeholder: 'found automatically (port 8765)', autocomplete: 'off' });
+  const addonIn = h('input', { type: 'url', value: device.addonUrl || '', placeholder: 'found automatically (port 8766)', autocomplete: 'off' });
   addonIn.addEventListener('change', async () => { device.addonUrl = addonIn.value.trim(); saveDevice(); await connectAddon({ haUrl: device.haUrl, token: haToken(), addonUrl: device.addonUrl }); redraw(); });
   return [
     h('h3', {}, 'Dimora add-on'),
@@ -2192,7 +2171,7 @@ function setChannel(ch) {
 async function backupFile() {
   const homes = [];
   for (const hm of lib.homes) homes.push(JSON.parse(await exportHome(hm)));
-  return { name: `dimora-backup-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.json`, text: JSON.stringify({ schema: 'nidorama.backup/1', savedAt: new Date().toISOString(), version: VERSION, device, homes }) };
+  return { name: `nidorama-backup-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.json`, text: JSON.stringify({ schema: 'nidorama.backup/1', savedAt: new Date().toISOString(), version: VERSION, device, homes }) };
 }
 /**
  * Keep a backup (#80). `how`: 'device' = straight into Downloads (a browser downloads it),

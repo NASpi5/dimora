@@ -1,9 +1,24 @@
 Dimora
-A modified version (fork) of Nidorama, changed from Nidorama 0.29.0 starting 2026-12-03:
-renamed, with its own icon and app id (see README.md). Changes copyright (c) 2026 NASpi5,
-under the same licence. The original notice follows, unchanged.
+Copyright (c) 2026 the Dimora contributors.
 
-----------------------------------------------------------------------------------------------
+Dimora is a modified version of Nidorama (https://github.com/Nidorrery/Nidorama), forked from
+Nidorama 0.29.0 in December 2026. It is distributed under the same licence, the GNU Affero General
+Public License, version 3, with the same additional permission, as set out in Nidorama's notice
+below. Dimora is not made, approved or supported by the Nidorama project.
+
+Changes made in Dimora, from December 2026: a new name, icon and app id; the Home Assistant add-on
+renamed, on its own port and folder; "Start from an address" (src/osm.js, src/addressimport.js);
+the London terrace example home (src/terrace.js); tests (test/). The history of every change is
+in this repository.
+
+"Start from an address" fetches map data from OpenStreetMap when the person asks it to: map data
+(c) OpenStreetMap contributors, available under the Open Database Licence 1.0
+(https://www.openstreetmap.org/copyright). No OpenStreetMap data is included in this program.
+
+The name "Nidorama" and its icon are not used by Dimora: see TRADEMARKS.md.
+
+----------------------------------------------------------------------------------------------------
+Nidorama's notice, as it was when Dimora was forked:
 
 Nidorama
 Copyright (c) 2026 the Nidorama authors.

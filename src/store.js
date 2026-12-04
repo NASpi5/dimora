@@ -3,6 +3,7 @@
 // Saved on the device, and mirrored into Home Assistant (per-user data) so other devices get them.
 import { upgradeSite } from './site.js';
 import { buildSample, guideSample } from './sample.js';
+import { buildTerrace } from './terrace.js';
 import { upgradeFile, oldKey, carryOver } from './legacy.js'; // first: it brings settings across before they are read
 import { uid, makeObject, CATALOG } from './catalog.js';
 import { cleanModel, modelToItem } from './models.js';
@@ -63,6 +64,16 @@ export function newHome(name = 'My home') {
 /** A small furnished example, so the app can be explored before drawing anything. */
 export function sampleHome() {
   const home = buildSample();
+  lib.homes.push(home);
+  saveLibrary('homes');
+  return home;
+}
+/** The made-up London terrace (Dimora), another furnished example. */
+export function terraceHome() {
+  return addHome(buildTerrace());
+}
+/** A home made elsewhere in the app (from an address, for example), added to this device's library. */
+export function addHome(home) {
   lib.homes.push(home);
   saveLibrary('homes');
   return home;
@@ -173,6 +184,8 @@ export function homePhotoIds(home) {
 /** The home as file text, with the photos it uses embedded so the file is complete on its own. */
 export async function exportHome(home) {
   const out = { ...home, photos: {} };
+  // A map id would show where the home is: never in a file that leaves the app (early address drafts kept one).
+  if (out.imported?.osm) { out.imported = { ...out.imported }; delete out.imported.osm; }
   for (const id of homePhotoIds(home)) {
     const b = await getBlob(`photo/${id}`);
     if (b instanceof Blob) out.photos[id] = await blobToDataURL(b);

@@ -12,13 +12,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { readFile, stat, mkdir, writeFile, unlink, readdir, rm } from 'node:fs/promises';
-import { readFileSync, existsSync, renameSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { WebSocketServer, WebSocket } from 'ws';
 
 const ROOT = path.resolve(process.env.NIDORAMA_WWW || '/app/www');
 const ASSETS = path.resolve(process.env.NIDORAMA_ASSETS || '/share/dimora');
-// The add-on's earlier name kept its files in another folder: bring that across once, if this one does not exist yet.
-try { const was = ASSETS.replace(/nidorama$/, 'diorama'); if (was !== ASSETS && existsSync(was) && !existsSync(ASSETS)) renameSync(was, ASSETS); } catch {}
+// Dimora is a separate add-on from Nidorama and leaves /share/nidorama alone: both can be installed at once.
 const PORT = +(process.env.PORT || 8099);
 const TOKEN = process.env.SUPERVISOR_TOKEN;
 const CORE_WS = process.env.CORE_WS || 'ws://supervisor/core/websocket';

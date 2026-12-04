@@ -1,3 +1,8 @@
+> **About this file in Dimora.** This is the Nidorama project's policy for its name and icon,
+> kept here unchanged because Dimora is a fork of Nidorama. Dimora follows it: it has its own name,
+> icon and app id, and says that it is based on Nidorama. The policy is about the Nidorama name and
+> icon only.
+
 # Nidorama name and logo
 
 The code in this repository is free software under the GNU Affero General Public License,

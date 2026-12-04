@@ -323,7 +323,7 @@ export async function fetchCommunity(force = false) {
 export function communityShare(m, { category, about }) {
   const file = JSON.stringify(JSON.parse(modelFile({ ...m, category })));
   const head = [`**${m.name}**`, `Category: ${categoryName(category)}`, `Size: ${m.size.map((v) => v.toFixed(2)).join(' × ')} m (width × depth × height), ${m.parts.length} parts`,
-    about ? `\n${about.trim().slice(0, 500)}` : '', `\nShared from the Dimora app. Licence: ${COMMUNITY_LICENCE}.`].filter(Boolean).join('\n');
+    about ? `\n${about.trim().slice(0, 500)}` : '', `\nShared from Dimora, a fork of Nidorama. Licence: ${COMMUNITY_LICENCE}.`].filter(Boolean).join('\n');
   const title = `Community model: ${m.name}`;
   const base = `https://github.com/${COMMUNITY_REPO}/issues/new?title=${encodeURIComponent(title)}&body=`;
   const full = `${head}\n\n\`\`\`json\n${file}\n\`\`\`\n`;

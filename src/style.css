@@ -1069,3 +1069,19 @@ textarea.yaml { font: 12px/1.45 ui-monospace, 'Roboto Mono', Menlo, monospace; w
 /* the category chips scroll sideways without a scrollbar of their own (#4 feedback); faded edges show there is more */
 .cats { scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); padding-right: 20px; }
 .cats::-webkit-scrollbar { display: none; }
+/* Start from an address (Dimora) */
+.addr-ask { display: flex; gap: 8px; align-items: center; }
+.addr-ask input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--chip); color: var(--ink); font: inherit; }
+.addr-map { margin: 4px 8px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #e9e4da; }
+.addr-map svg { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; }
+.addr-map .st { fill: none; stroke: #fbf8f4; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.addr-map .b { fill: #cfc7bb; stroke: #9a9185; stroke-width: 0.15; cursor: pointer; }
+.addr-map .b.me, :root.night .addr-map .b.me { fill: var(--accent); stroke: #7a4a16; stroke-width: 0.2; cursor: default; }
+.addr-map .party { stroke: #3a2a1c; stroke-width: 0.6; stroke-linecap: round; }
+:root.night .addr-map { background: #23283f; }
+:root.night .addr-map .st { stroke: #3a4060; }
+:root.night .addr-map .b { fill: #4a5070; stroke: #6a7090; }
+.addr-facts { margin: 2px 0 8px; font-size: 15px; }
+.addr-step b { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; align-self: center; }
+.addr-credit { padding: 6px 8px 2px; font-size: 12px; }
+.addr-credit a { color: inherit; }
