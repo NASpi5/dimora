@@ -1,5 +1,5 @@
 // Themes (#57): how the app looks — its colours, corners, lettering, and how a selected area is
-// marked on the plan. "Original" is the look Nidorama was designed with and the default; people
+// marked on the plan. "Original" is the look Dimora was designed with and the default; people
 // can make their own here, or load a theme file. Themes belong to the device (not the home).
 //
 // A theme only ever holds colours and a few fixed choices, never CSS, so a theme file from
@@ -60,10 +60,10 @@ const accentOf = (t) => (t.id === 'nido' && HEX.test(device.nidoAccent || '') ? 
 /** Check a theme from a file (or storage) and keep only what a theme may hold. Throws if it is not one. */
 export function cleanTheme(raw) {
   upgradeFile(raw);
-  if (!raw || typeof raw !== 'object' || (raw.schema && raw.schema !== 'nidorama.theme/1')) throw new Error('This is not a Nidorama theme file.');
+  if (!raw || typeof raw !== 'object' || (raw.schema && raw.schema !== 'nidorama.theme/1')) throw new Error('This is not a Dimora theme file.');
   const col = (v, d) => (typeof v === 'string' && HEX.test(v) ? v.toLowerCase() : d);
   const side = (v, d) => ({ bg: col(v?.bg, d.bg), panel: col(v?.panel, d.panel), ink: col(v?.ink, d.ink) });
-  if (!HEX.test(raw.accent || '') && !raw.day && !raw.night) throw new Error('This is not a Nidorama theme file.');
+  if (!HEX.test(raw.accent || '') && !raw.day && !raw.night) throw new Error('This is not a Dimora theme file.');
   return {
     id: typeof raw.id === 'string' && /^[\w-]{1,40}$/.test(raw.id) ? raw.id : `theme-${Date.now().toString(36)}`,
     name: String(raw.name || 'My theme').slice(0, 40),
@@ -209,7 +209,7 @@ export function themeSettings({ changed, saveText }) {
       if (themeList().some((x) => x.id === th.id)) th.id = `theme-${Date.now().toString(36)}`;
       (device.themes ||= []).push(th);
       pick(th.id);
-    } catch (e) { alert(`Could not load "${file.name}".\n${e.message || 'It is not a Nidorama theme file.'}`); }
+    } catch (e) { alert(`Could not load "${file.name}".\n${e.message || 'It is not a Dimora theme file.'}`); }
   };
   return [
     h('div', { class: 'menu-row' }, icon('star'), h('span', { class: 'grow' }, 'Theme', h('span', { class: 'sub' }, 'colours, corners, lettering and how a selected area looks')),

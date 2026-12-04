@@ -1,4 +1,7 @@
-# Nidorama home format — `nidorama.home/1`
+# Home format: `nidorama.home/1`
+
+Dimora reads and writes Nidorama's home format, under the same schema name, so home files move
+between the two apps.
 
 One JSON file per home (`homes/<id>/home.json`). Renderer-agnostic: no SVG, screen or camera data.
 
@@ -121,3 +124,4 @@ Materials so far: `timber-dark`, `marble-tile`, `mosaic-tile`, `decking`, `stair
   furniture `{ kind, at }` may name one of them.
 - v0.29: a part with `cut: true` is a cut-out: not drawn, it removes its shape from the parts of the same object it overlaps
   (`src/cuts.js`, three-bvh-csg). Older versions draw it as an ordinary part.
+

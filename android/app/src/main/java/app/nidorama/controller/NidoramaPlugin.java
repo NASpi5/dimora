@@ -295,7 +295,7 @@ public class NidoramaPlugin extends Plugin {
             android.app.PendingIntent pi = android.app.PendingIntent.getActivity(ctx, 1, open, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
             androidx.core.app.NotificationCompat.Builder b = new androidx.core.app.NotificationCompat.Builder(ctx, "alerts")
                 .setSmallIcon(R.drawable.ic_stat_nidorama)
-                .setContentTitle(call.getString("title", "Nidorama"))
+                .setContentTitle(call.getString("title", "Dimora"))
                 .setContentText(call.getString("text", ""))
                 .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(pi)
@@ -410,7 +410,7 @@ public class NidoramaPlugin extends Plugin {
         boolean ours = !owner.isEmpty() && lower.startsWith(prefix) && lower.indexOf("/releases/assets/", prefix.length()) > prefix.length()
             && lower.substring(prefix.length(), lower.indexOf("/releases/assets/", prefix.length())).matches("[a-z0-9_.-]+");
         if (!ours) {
-            call.reject("Not a Nidorama release");
+            call.reject("Not a Dimora release");
             return;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getContext().getPackageManager().canRequestPackageInstalls()) {
@@ -424,7 +424,7 @@ public class NidoramaPlugin extends Plugin {
         final String token = call.getString("token", "");
         // save = keep the file in Downloads and do not open the installer (going back to an older build).
         final boolean save = Boolean.TRUE.equals(call.getBoolean("save", false));
-        final String saveName = call.getString("name", "Nidorama.apk");
+        final String saveName = call.getString("name", "Dimora.apk");
         if (save && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             JSObject ret = new JSObject();
             ret.put("status", "unsupported");
@@ -506,7 +506,7 @@ public class NidoramaPlugin extends Plugin {
 
     private String sharedPath = null, sharedName = null;
 
-    /** Another app (a 3D scanning app) shared or opened a file with Nidorama: copy it in and tell the web app. */
+    /** Another app (a 3D scanning app) shared or opened a file with Dimora: copy it in and tell the web app. */
     private void readSharedFile(Intent intent) {
         String act = intent.getAction();
         Uri uri = Intent.ACTION_SEND.equals(act) ? (Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM)

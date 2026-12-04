@@ -24,14 +24,14 @@
             </intent-filter>
 
             <!-- Receive a 3D scan (.glb) shared or opened from a scanning app such as Scaniverse. -->
-            <intent-filter android:label="Use in Nidorama">
+            <intent-filter android:label="Use in Dimora">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="model/gltf-binary" />
                 <data android:mimeType="model/*" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
-            <intent-filter android:label="Use in Nidorama">
+            <intent-filter android:label="Use in Dimora">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" />
@@ -41,7 +41,7 @@
         </activity>
 
         <!-- Home-screen (launcher) mode for the wall tablet. Off by default; switched on from
-             Nidorama's Settings, then chosen with Android's "default home app" picker.
+             Dimora's Settings, then chosen with Android's "default home app" picker.
              Not a kiosk: the notification shade and system settings stay reachable. -->
         <activity-alias
             android:name=".HomeLauncher"
@@ -67,7 +67,7 @@
         </provider>
     </application>
 
-    <!-- Lets Nidorama find and open the Home Assistant companion app (Android 11+ package visibility). -->
+    <!-- Lets Dimora find and open the Home Assistant companion app (Android 11+ package visibility). -->
     <queries>
         <package android:name="io.homeassistant.companion.android" />
         <package android:name="io.homeassistant.companion.android.minimal" />
@@ -80,7 +80,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Kiosk mode: a swipe can pull down the notification tray. -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
-    <!-- In-app updates: lets Nidorama hand a downloaded APK to Android's installer (the user confirms). -->
+    <!-- In-app updates: lets Dimora hand a downloaded APK to Android's installer (the user confirms). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- "Update available" notifications (Android 13+ asks the user). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

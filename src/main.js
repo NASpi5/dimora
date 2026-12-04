@@ -52,9 +52,9 @@ let styleBeforeEdit = null;
 const home = () => (cur ? getHome(cur.homeId) : null);
 const level = () => (cur?.kind === 'level' ? home()?.levels.find((l) => l.id === cur.id) : null);
 const page = () => (cur?.kind === 'page' ? home()?.pages?.find((p) => p.id === cur.id) : null);
-const viewLabel = () => { const hm = home(); if (!hm) return 'Nidorama'; return `${hm.name} · ${(level() || page())?.name || ''}`; };
+const viewLabel = () => { const hm = home(); if (!hm) return 'Dimora'; return `${hm.name} · ${(level() || page())?.name || ''}`; };
 /** The top-left title, as this device wants it: home and dashboard, just the home, or just the dashboard. */
-const titleText = () => { const hm = home(); if (!hm) return 'Nidorama'; const d = (level() || page())?.name || ''; return device.titleMode === 'home' ? hm.name : device.titleMode === 'page' ? d || hm.name : viewLabel(); };
+const titleText = () => { const hm = home(); if (!hm) return 'Dimora'; const d = (level() || page())?.name || ''; return device.titleMode === 'home' ? hm.name : device.titleMode === 'page' ? d || hm.name : viewLabel(); };
 
 // ---------- layout ----------
 const root = document.getElementById('app');
@@ -865,12 +865,12 @@ function welcomeHA() {
     return h('div', { class: 'welcome-ha ok' }, icon('ha'),
       h('div', {}, h('b', {}, 'Connected to Home Assistant.'),
         remote.info ? h('p', { class: 'hint' }, 'No homes have been set up in this household yet. Create one below, and the other phones and tablets in the house will find it.')
-          : h('p', { class: 'hint' }, 'The Nidorama add-on was not found, so homes set up on other devices cannot be shared here. ', h('button', { class: 'linkish', onclick: addonGuide }, 'How to add the add-on'))));
+          : h('p', { class: 'hint' }, 'The Dimora add-on was not found, so homes set up on other devices cannot be shared here. ', h('button', { class: 'linkish', onclick: addonGuide }, 'How to add the add-on'))));
   }
   if (haFind.state === 'idle') lookForHA();
   const typed = h('input', { type: 'url', placeholder: 'http://homeassistant.local:8123', value: device.haUrl || '', autocomplete: 'off', 'aria-label': 'Home Assistant address' });
   return h('div', { class: 'welcome-ha' },
-    h('h2', {}, icon('ha'), 'Already using Nidorama at home?'),
+    h('h2', {}, icon('ha'), 'Already using Dimora at home?'),
     h('p', { class: 'hint' }, 'Sign in to your Home Assistant and the homes already set up in your household appear here.'),
     ha && ha.status !== 'connected' ? h('p', { class: 'hint bad' }, `Home Assistant: ${ha.status}${ha.error ? ' — ' + ha.error : ''}`) : null,
     haFind.state === 'looking' ? h('p', { class: 'hint' }, 'Looking for Home Assistant on this network…') : null,
@@ -884,7 +884,7 @@ function renderWelcome() {
   applyPanel();
   pageHost.replaceChildren(h('div', { class: 'welcome' },
     h('img', { src: 'icon.svg', alt: '', width: 72, height: 72 }),
-    h('h1', {}, 'Nidorama'),
+    h('h1', {}, 'Dimora'),
     h('p', {}, 'Look down into a model of your home and tap the things in it. Draw your own plan, or load a home file.'),
     welcomeHA(),
     h('div', { class: 'row units-row' }, h('div', { class: 'row-label' }, 'Units'),
@@ -1029,7 +1029,7 @@ function startLabel() {
   return `Opens on ${room ? `${room.name}, ` : ''}${hm.name} · ${v?.name || '?'}`;
 }
 
-/** The apps of the platforms Nidorama is connected to. */
+/** The apps of the platforms Dimora is connected to. */
 function integrationApps() {
   const out = [];
   if (hub.ha || window.__NIDORAMA_ADDON__) out.push({ id: 'ha', name: 'Home Assistant', icon: 'ha', open: () => native.openHomeAssistantApp(device.haUrl) });
@@ -1101,8 +1101,8 @@ function integrationsSheet() {
 /** The donate note (#119). The app handles no payment: the button opens the donation page in the browser. */
 function supportNote() {
   const close = modal(h('div', { class: 'menu' },
-    h('div', { class: 'panel-head' }, h('h2', {}, 'Support Nidorama'), h('button', { class: 'round small', 'aria-label': 'Close', onclick: () => close() }, icon('close'))),
-    h('p', { class: 'pad' }, "The Nidorama app is free and open source, and everything it does in your home, on your devices and on your own network stays free. Building and running it still costs real money: code hosting and build machines, developer memberships, and more. If it's useful to you and you'd like to help, any amount is genuinely appreciated. No pressure at all."),
+    h('div', { class: 'panel-head' }, h('h2', {}, 'Support Dimora'), h('button', { class: 'round small', 'aria-label': 'Close', onclick: () => close() }, icon('close'))),
+    h('p', { class: 'pad' }, "The Dimora app is free and open source, and everything it does in your home, on your devices and on your own network stays free. Building and running it still costs real money: code hosting and build machines, developer memberships, and more. If it's useful to you and you'd like to help, any amount is genuinely appreciated. No pressure at all."),
     h('button', { class: 'wide primary', onclick: () => { close(); window.open(__DONATE_URL__, '_blank', 'noopener'); } }, icon('heart'), 'Donate any amount')));
 }
 
@@ -1199,7 +1199,7 @@ function newDashboard(hm) {
 function sharingNote(isPrivate) {
   if (isPrivate) return hub.ha ? 'Kept under your own Home Assistant sign-in' : 'Kept on this device';
   if (remote.base) return 'Saved on the Home Assistant machine for everyone';
-  if (hub.ha) return 'Everyone using this Home Assistant sign-in; the Nidorama add-on shares it with all';
+  if (hub.ha) return 'Everyone using this Home Assistant sign-in; the Dimora add-on shares it with all';
   return 'On this device until a home system is connected';
 }
 
@@ -1744,8 +1744,8 @@ function launchSettings() {
       if (!ls) return launcher.replaceChildren();
       launcherEnabled = ls.enabled;
       launcher.replaceChildren(
-        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: ls.enabled, onchange: async (e) => { await native.setLauncherMode(e.target.checked); renderSheet(); } }), 'Offer Nidorama as a home screen'),
-        h('p', { class: 'hint' }, ls.isDefault ? 'Nidorama is the default home screen: pressing Home returns here.' : 'Not the default home screen.'),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: ls.enabled, onchange: async (e) => { await native.setLauncherMode(e.target.checked); renderSheet(); } }), 'Offer Dimora as a home screen'),
+        h('p', { class: 'hint' }, ls.isDefault ? 'Dimora is the default home screen: pressing Home returns here.' : 'Not the default home screen.'),
         h('button', { class: 'wide', onclick: () => native.openDefaultLauncherSettings() }, 'Change default launcher'));
     });
   }
@@ -1770,7 +1770,7 @@ function settingsSheet() {
     menuItem('update', 'Updates and backup', native.isNative && buildOf(VERSION) ? `${CHANNELS[deviceChannel()]} builds · v${VERSION}` : `v${VERSION}`, go('updates'), icon('chevron')),
     h('div', { class: 'msep' }),
     h('h3', { class: 'pad' }, 'Integrations'),
-    h('p', { class: 'hint' }, c.demo ? 'Nothing is connected yet, so the app is showing a simulated home.' : 'Nidorama sits on top of the system that runs your home; your devices and automations stay there.'),
+    h('p', { class: 'hint' }, c.demo ? 'Nothing is connected yet, so the app is showing a simulated home.' : 'Dimora sits on top of the system that runs your home; your devices and automations stay there.'),
     h('div', { class: 'int-grid' }, INTEGRATIONS.filter((it) => !it.experimental || device.experimental).sort((a, b) => (a.order || 0) - (b.order || 0)).map((it) => {
       const st2 = it.status();
       return h('button', { class: 'int-tile' + (st2.cls ? ' ' + st2.cls : ''), onclick: () => openIntegration(it.id) },
@@ -1781,10 +1781,13 @@ function settingsSheet() {
   body.append(...nodes(
     device.experimental ? [h('div', { class: 'msep' }), h('div', { class: 'row pad' }, h('div', { class: 'row-label' }, h('div', {}, 'Experimental features are on'), h('div', { class: 'sub' }, 'Photo render, Scaniverse scans and anything else still being tried. Unfinished: they may not work.')),
       h('button', { class: 'chip small', onclick: () => setExperimental(false) }, 'Turn off'))] : null,
-    __DONATE_URL__ ? h('button', { class: 'wide ghost pad-x', onclick: () => supportNote() }, icon('heart'), 'Support Nidorama') : null,
-    h('button', { class: 'version-line', onclick: tapVersion }, `Nidorama v${VERSION}`),
+    __DONATE_URL__ ? h('button', { class: 'wide ghost pad-x', onclick: () => supportNote() }, icon('heart'), 'Support Dimora') : null,
+    h('button', { class: 'version-line', onclick: tapVersion }, `Dimora v${VERSION}`),
     // The licence asks that everyone using the app can get its source.
-    __REPO__ ? h('p', { class: 'hint pad' }, 'Nidorama is free software under the GNU Affero General Public License, version 3. ', h('a', { href: `https://github.com/${__REPO__}`, target: '_blank', rel: 'noopener' }, 'Source code and licence'), ' · ', h('a', { href: 'https://nidorama.io', target: '_blank', rel: 'noopener' }, 'nidorama.io')) : null));
+    // It is a fork, so the credit to Nidorama stays with it.
+    h('p', { class: 'hint pad' }, 'Dimora is free software under the GNU Affero General Public License, version 3, based on ',
+      h('a', { href: 'https://github.com/Nidorrery/Nidorama', target: '_blank', rel: 'noopener' }, 'Nidorama'), ' by the Nidorama authors. ',
+      __REPO__ ? h('a', { href: `https://github.com/${__REPO__}`, target: '_blank', rel: 'noopener' }, 'Source code and licence') : null)));
   return body;
 }
 
@@ -1799,7 +1802,7 @@ function updatesSettings() {
     h('div', { class: 'btns pad' }, h('button', { class: 'wide', onclick: async () => { await checkForUpdate(true); renderSheet(); } }, icon('update'), updateBusy || (update ? `Update ${update.version} is available` : 'Check for updates now'))),
     h('div', { class: 'msep' })));
   else body.append(...nodes(
-    h('p', { class: 'hint' }, `This is Nidorama v${VERSION} in a browser. It is updated wherever it is served from (for example the Home Assistant add-on); the choice of Stable, Beta or Alpha builds is for the Android app.`),
+    h('p', { class: 'hint' }, `This is Dimora v${VERSION} in a browser. It is updated wherever it is served from (for example the Home Assistant add-on); the choice of Stable, Beta or Alpha builds is for the Android app.`),
     h('h3', { class: 'pad' }, 'Backup'),
     h('div', { class: 'btns pad' }, h('button', { class: 'wide', onclick: openBackup }, icon('file'), 'Back up this device'), h('button', { class: 'wide', onclick: pickBackup }, icon('undo'), 'Restore a backup')),
     h('p', { class: 'hint' }, `${backupAge()} Restoring brings back the homes, dashboards and settings in a backup file; homes with the same name are replaced.`),
@@ -1812,7 +1815,7 @@ function updatesSettings() {
     h('h3', { class: 'pad' }, 'GitHub access'),
     h('label', {}, REPO_PRIVATE ? 'GitHub access token (updates and requests)' : 'GitHub access token (optional)', gh),
     h('p', { class: 'hint' + (updateError ? ' bad' : '') }, updateError ? `Updates: ${updateError}.` : REPO_PRIVATE
-      ? 'Needed while the Nidorama repository is private: a fine-grained GitHub token for it with "Contents: read" (updates) and "Issues: read and write" (requests). Stored on this device only.'
+      ? 'Needed while the Dimora repository is private: a fine-grained GitHub token for it with "Contents: read" (updates) and "Issues: read and write" (requests). Stored on this device only.'
       : 'Not needed for updates or for reading the requests log. With a token from your own GitHub account ("Issues: read and write") you can send requests and vote on them from the app. Stored on this device only.')));
   if (requestsRepo() !== __REPO__) {
     const rq = h('input', { type: 'password', value: device.requestsToken || '', placeholder: 'GitHub access token', autocomplete: 'off' });
@@ -1924,7 +1927,7 @@ function kioskSettings() {
     h('h3', { class: 'pad' }, 'Kiosk mode'),
     h('div', { class: 'menu-row' }, icon('lock'), h('span', { class: 'grow' }, 'Kiosk mode', h('span', { class: 'sub' }, 'full screen, with dashboards as cards you swipe between')),
       seg([[true, 'On'], [false, 'Off']], false, (v) => { setKiosk(v); renderSheet(); })),
-    h('p', { class: 'hint' }, 'For a wall tablet: Nidorama fills the screen, and you swipe between the dashboards you line up as cards. To leave kiosk mode: More → Edit, then More → Kiosk mode.')];
+    h('p', { class: 'hint' }, 'For a wall tablet: Dimora fills the screen, and you swipe between the dashboards you line up as cards. To leave kiosk mode: More → Edit, then More → Kiosk mode.')];
   const cards = kioskCards(), nameOf = (key) => dashes.find((d) => dashKey(d) === key)?.name || 'Removed dashboard';
   const all = device.kiosk.cards, save = (fn) => { fn(); saveDevice(); renderSheet(); };
   kioskSel = Math.max(0, Math.min(cards.length - 1, kioskSel));
@@ -1960,7 +1963,7 @@ function kioskSettings() {
         h('button', { class: 'wide ghost danger', disabled: cards.length <= 1, onclick: () => save(() => { all.splice(all.indexOf(sel), 1); kioskSel = Math.max(0, kioskSel - 1); }) }, icon('trash'), 'Remove'))] : null,
     native.isNative ? [
       h('h3', { class: 'pad' }, 'Android'),
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: k.lock !== false, onchange: (e) => { device.kiosk.lock = e.target.checked; saveDevice(); applyKiosk(); } }), 'Pin Nidorama to the screen (stops the notification tray and leaving the app)'),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: k.lock !== false, onchange: (e) => { device.kiosk.lock = e.target.checked; saveDevice(); applyKiosk(); } }), 'Pin Dimora to the screen (stops the notification tray and leaving the app)'),
       h('p', { class: 'hint' }, 'Android asks you to confirm pinning the first time. While pinned, the notification tray, Home and recent apps are blocked by Android. Turning kiosk mode off here unpins it; Android\'s own way out is holding Back and Recents together.'),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!k.back, onchange: (e) => { device.kiosk.back = e.target.checked; saveDevice(); } }), 'Android\'s Back swipe goes to the card before (otherwise it does nothing)')] : null,
   ];
@@ -2001,7 +2004,7 @@ function openIntegration(id) {
   redraw();
   const off = hub.on((kind) => { if (!box.isConnected) return off(); if (kind === 'status' && !box.contains(document.activeElement)) redraw(); });
 }
-/** The Nidorama add-on in Home Assistant: where photos, models and renders are kept for every device (#78: part of the Home Assistant screen). */
+/** The Dimora add-on in Home Assistant: where photos, models and renders are kept for every device (#78: part of the Home Assistant screen). */
 /** A step-by-step guide to adding the add-on to Home Assistant (#97). */
 function addonGuide() {
   const repoUrl = __REPO__ ? `https://github.com/${__REPO__}` : '';
@@ -2010,7 +2013,7 @@ function addonGuide() {
   const step = (n, title, ...kids) => h('section', { class: 'guide-step' }, h('div', { class: 'guide-n' }, String(n)), h('div', { class: 'grow' }, h('h3', {}, title), ...nodes(kids)));
   const close = modal(h('div', { class: 'menu guide' },
     h('div', { class: 'panel-head' }, h('h2', {}, 'Add the add-on to Home Assistant'), h('button', { class: 'round small', 'aria-label': 'Close', onclick: () => close() }, icon('close'))),
-    h('p', { class: 'hint' }, 'The add-on puts Nidorama in Home Assistant\'s sidebar, keeps every device in the household on the same homes, and stores photos and models for all of them. It needs Home Assistant OS or Supervised (the kind with an add-on store).'),
+    h('p', { class: 'hint' }, 'The add-on puts Dimora in Home Assistant\'s sidebar, keeps every device in the household on the same homes, and stores photos and models for all of them. It needs Home Assistant OS or Supervised (the kind with an add-on store).'),
     step(1, 'Open the add-on store',
       h('p', { class: 'hint' }, 'In Home Assistant: Settings → Add-ons → Add-on store.'),
       store ? h('button', { class: 'wide', onclick: () => window.open(store, '_blank', 'noopener') }, icon('ha'), 'Open the add-on store') : null),
@@ -2019,15 +2022,15 @@ function addonGuide() {
       repoUrl ? h('div', { class: 'copy-row' }, h('code', {}, repoUrl), h('button', { class: 'round small', 'aria-label': 'Copy the address', onclick: copy }, icon('copy'))) : h('p', { class: 'hint' }, 'This build does not know its repository address; ask whoever gave you the app for it.'),
       REPO_PRIVATE ? h('p', { class: 'hint' }, 'This repository is private, so Home Assistant needs permission: add your GitHub name and an access token to the start of the address (name, a colon, the token, then @ before github.com); the token needs read access to the repository contents. Then add ghcr.io under ⋮ → Registries with a token that can read packages.') : null),
     step(3, 'Install it',
-      h('p', { class: 'hint' }, 'Find Nidorama in the store (refresh if it is not there yet), open it, Install, then Start. Turn on "Show in sidebar".')),
+      h('p', { class: 'hint' }, 'Find Dimora in the store (refresh if it is not there yet), open it, Install, then Start. Turn on "Show in sidebar".')),
     step(4, 'Back here',
-      h('p', { class: 'hint' }, 'This app finds the add-on by itself; the Home Assistant screen then shows "Nidorama add-on: Connected". If it does not, check port 8765 in the add-on\'s Network settings and type http://your-home-assistant:8765 into "Add-on address".'))));
+      h('p', { class: 'hint' }, 'This app finds the add-on by itself; the Home Assistant screen then shows "Dimora add-on: Connected". If it does not, check port 8766 in the add-on\'s Network settings and type http://your-home-assistant:8765 into "Add-on address".'))));
 }
 function addonSection(redraw) {
-  const addonIn = h('input', { type: 'url', value: device.addonUrl || '', placeholder: 'found automatically (port 8765)', autocomplete: 'off' });
+  const addonIn = h('input', { type: 'url', value: device.addonUrl || '', placeholder: 'found automatically (port 8766)', autocomplete: 'off' });
   addonIn.addEventListener('change', async () => { device.addonUrl = addonIn.value.trim(); saveDevice(); await connectAddon({ haUrl: device.haUrl, token: haToken(), addonUrl: device.addonUrl }); redraw(); });
   return [
-    h('h3', {}, 'Nidorama add-on'),
+    h('h3', {}, 'Dimora add-on'),
     h('p', { class: 'hint' + (remote.info ? '' : ' bad') }, remote.info
       ? `Connected (v${remote.info.version}). Photos, 3D models and renders are kept in ${remote.info.folder} for every device. Render engine: ${remote.info.render.available ? `ready · ${remote.info.machine.cores} cores, ${remote.info.machine.memoryGB} GB` : 'not installed'}.`
       : 'Not found. Without it, photos sync through Home Assistant but 3D models and renders stay on this device.'),
@@ -2053,7 +2056,7 @@ function integrationBody(id, redraw) {
   if (id === 'ha') return [
       addonSection(redraw),
       window.__NIDORAMA_ADDON__
-        ? h('p', { class: 'hint' }, 'Connected through the Nidorama add-on. Nothing to set up.')
+        ? h('p', { class: 'hint' }, 'Connected through the Dimora add-on. Nothing to set up.')
         : [
           h('label', {}, 'Address at home', url),
           h('div', { class: 'btns' }, h('button', { class: 'wide ghost', onclick: async (e) => {
@@ -2081,7 +2084,7 @@ function integrationBody(id, redraw) {
   if (id === 'homey') return [
       h('label', {}, 'Homey address on your network', hAddr),
       h('label', {}, 'API key', hKey),
-      h('p', { class: 'hint' }, 'For Homey Pro (2023 or newer). Create a key in the Homey web app: Settings → API Keys. Nidorama then talks straight to the Homey on your network, which is the fastest route. Devices and Flows appear when you connect an entity.'),
+      h('p', { class: 'hint' }, 'For Homey Pro (2023 or newer). Create a key in the Homey web app: Settings → API Keys. Dimora then talks straight to the Homey on your network, which is the fastest route. Devices and Flows appear when you connect an entity.'),
       h('div', { class: 'btns' },
         h('button', { class: 'wide', onclick: () => { device.homey = { address: hAddr.value.trim(), key: hKey.value.trim() }; saveDevice(); connect(); redraw(); } }, 'Connect Homey'),
         device.homey?.key ? h('button', { class: 'wide ghost', onclick: () => { device.homey = null; saveDevice(); connect(); redraw(); } }, 'Remove') : null),
@@ -2156,7 +2159,7 @@ async function backupFile() {
 /**
  * Keep a backup (#80). `how`: 'device' = straight into Downloads (a browser downloads it),
  * 'choose' = the system's "save to" screen, which also lists the storage apps on the device,
- * 'share' = hand it to another app. Nidorama signs in to no storage service itself.
+ * 'share' = hand it to another app. Dimora signs in to no storage service itself.
  * Resolves true when the file was saved (for 'share': when it was handed over).
  */
 async function saveBackup(how = 'choose') {
@@ -2164,7 +2167,7 @@ async function saveBackup(how = 'choose') {
   let ok = false;
   if (how === 'share') {
     if (native.isNative) ok = await native.shareTextFile(name, text);
-    else try { const file = new File([text], name, { type: 'application/json' }); if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Nidorama backup' }); ok = true; } } catch { return false; }
+    else try { const file = new File([text], name, { type: 'application/json' }); if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Dimora backup' }); ok = true; } } catch { return false; }
     if (!ok) { toast('Sharing is not available here. Use "Save to this device".'); return false; }
   } else if (how === 'device' && native.isNative) {
     ok = (await native.saveToDownloads(name, text)) || (await native.saveTextFile(name, text));
@@ -2183,7 +2186,7 @@ function backupChoices(done = () => {}) {
     native.isNative ? h('button', { class: 'wide', onclick: go('choose') }, icon('layers'), 'Choose where to save…') : null,
     native.isNative || navigator.canShare ? h('button', { class: 'wide', onclick: go('share') }, icon('up'), 'Send to another app…') : null,
     h('p', { class: 'hint' }, native.isNative
-      ? '"Choose where" and "Send to another app" are your device\'s own screens: they list the storage apps you have installed, such as a cloud drive, so the backup can live off this device. Nidorama itself signs in to none of them.'
+      ? '"Choose where" and "Send to another app" are your device\'s own screens: they list the storage apps you have installed, such as a cloud drive, so the backup can live off this device. Dimora itself signs in to none of them.'
       : 'Keep the file somewhere other than this device if you can.'),
     h('p', { class: 'hint' }, 'The file holds your homes, dashboards and this device\'s settings, including its sign-ins. Keep it somewhere private. To bring it back: on the first screen of the app, choose "Import a home file, or restore a backup".'));
 }
@@ -2233,15 +2236,15 @@ async function goBackTo(ch) {
       h('button', { class: 'wide' + (saved ? ' ghost' : ''), disabled: !backedUp || !!saved && saved !== 'failed', onclick: async () => {
         note = 'Downloading…'; draw();
         try {
-          const st2 = await native.installUpdate(target.url, ghToken(), (f) => { note = `Downloading ${Math.round(f * 100)}%`; body.querySelector('.hint').textContent = note; }, { save: true, name: `Nidorama-${target.version}.apk` });
-          if (st2 === 'needs-permission') { note = 'Allow installs from Nidorama, then tap step 2 again.'; }
-          else if (st2 === 'saved') { saved = `Nidorama-${target.version}.apk`; note = ''; }
+          const st2 = await native.installUpdate(target.url, ghToken(), (f) => { note = `Downloading ${Math.round(f * 100)}%`; body.querySelector('.hint').textContent = note; }, { save: true, name: `Dimora-${target.version}.apk` });
+          if (st2 === 'needs-permission') { note = 'Allow installs from Dimora, then tap step 2 again.'; }
+          else if (st2 === 'saved') { saved = `Dimora-${target.version}.apk`; note = ''; }
           else { saved = 'failed'; note = 'This Android version cannot save the file from here. Download the build from the releases page instead, then continue with step 3.'; window.open(RELEASES_URL, '_blank', 'noopener'); }
         } catch (e) { note = `Could not download: ${e.message || e}`; }
         draw();
       } }, icon(saved && saved !== 'failed' ? 'check' : 'update'), saved && saved !== 'failed' ? `2. Saved in Downloads: ${saved}` : `2. Download ${CHANNELS[ch]} ${target.version}`),
       h('button', { class: 'wide danger', disabled: !backedUp || !saved, onclick: () => native.uninstallSelf() }, icon('trash'), '3. Remove this app'),
-      h('p', { class: 'hint' }, 'Then open Downloads, tap the Nidorama file to install it, open it, and choose "Restore a backup" on the first screen. Homes kept in Home Assistant also come back by themselves once it is connected.')] : null));
+      h('p', { class: 'hint' }, 'Then open Downloads, tap the Dimora file to install it, open it, and choose "Restore a backup" on the first screen. Homes kept in Home Assistant also come back by themselves once it is connected.')] : null));
   draw();
   try {
     target = await latestIn(ch, ghToken());
@@ -2314,7 +2317,7 @@ function askToUpdate(force = false) {
   let backedUp = Date.now() - (device.lastBackup?.at || 0) < 3600000; // saved within the hour: no need to ask again
   const draw = () => body.replaceChildren(...nodes(
     h('div', { class: 'panel-head' }, icon('update'), h('h2', {}, 'Update available')),
-    h('p', { class: 'hint' }, `Nidorama ${update.version} is available (you have ${VERSION}).`),
+    h('p', { class: 'hint' }, `Dimora ${update.version} is available (you have ${VERSION}).`),
     whatsNew(update.notes),
     h('h3', {}, backedUp ? '1. Backup saved' : '1. Save a backup first'),
     backedUp ? h('p', { class: 'hint' }, 'Your homes, dashboards and settings are in the backup file.')
@@ -2337,7 +2340,7 @@ async function installUpdate() {
     updateBusy = 'Downloading…';
     renderUpdate();
     const status = await native.installUpdate(update.url, ghToken(), (f) => { updateBusy = `Downloading ${Math.round(f * 100)}%`; updateChip.lastChild.textContent = updateBusy; });
-    updateBusy = status === 'needs-permission' ? 'Allow installs from Nidorama, then tap again' : '';
+    updateBusy = status === 'needs-permission' ? 'Allow installs from Dimora, then tap again' : '';
   } catch (e) { updateBusy = `Update failed — tap to retry`; console.warn(e); }
   renderUpdate();
 }
@@ -2422,7 +2425,7 @@ async function startPhotoRender() {
       canRemote ? [h('div', { class: 'row pad' }, h('div', { class: 'row-label' }, 'Render on'),
         seg([['device', 'This device'], ['ha', 'Home Assistant']], where, (v) => { where = v; device.renderOn = v; saveDevice(); draw(); })),
         where === 'ha' ? h('p', { class: 'hint' + (weak ? ' bad' : '') }, `The Home Assistant machine has ${m.cores} cores and ${m.memoryGB} GB (${m.arch}). ${weak ? 'That is below the suggested minimum of a 4-core, 4 GB PC-class machine: expect it to be very slow, and it may fail.' : 'It renders without a graphics card, so allow several minutes.'} You can close the app; the picture is saved in Home Assistant for every device.` + (remote.info.render.busy ? ' Another render is running; this one will wait its turn.' : '')) : null]
-        : h('p', { class: 'hint' }, 'Rendered on this device. If it is too slow here, install the Nidorama add-on in Home Assistant and the Home Assistant machine can do it.'),
+        : h('p', { class: 'hint' }, 'Rendered on this device. If it is too slow here, install the Dimora add-on in Home Assistant and the Home Assistant machine can do it.'),
       menuItem('camera', 'Draft', 'quick, a little grainy', () => pick(48)),
       menuItem('camera', 'Good', 'the usual choice', () => pick(160)),
       menuItem('camera', 'Best', 'slow; cleanest picture', () => pick(500))));
@@ -2503,18 +2506,18 @@ async function startPhotoRender() {
 }
 
 // ---------- scanning real furniture with Scaniverse ----------
-/** Guide the user to scan an item; the scan comes back by "share to Nidorama" or as a chosen file. */
+/** Guide the user to scan an item; the scan comes back by "share to Dimora" or as a chosen file. */
 function startScan(o) {
   device.pendingScan = { homeId: cur.homeId, levelId: cur.id, objectId: o.id, name: o.name, at: Date.now() };
   saveDevice();
   const close = modal(h('div', { class: 'menu' },
     h('div', { class: 'panel-head' }, h('h2', {}, `Scan ${o.name}`), h('button', { class: 'round small', 'aria-label': 'Close', onclick: () => close() }, icon('close'))),
-    h('p', { class: 'hint' }, 'Scaniverse is a free 3D scanning app. Nidorama hands over to it and takes the finished scan back.'),
+    h('p', { class: 'hint' }, 'Scaniverse is a free 3D scanning app. Dimora hands over to it and takes the finished scan back.'),
     h('ol', { class: 'steps' },
       h('li', {}, 'In Scaniverse, start a new scan and walk slowly all the way around the piece.'),
       h('li', {}, 'When it has processed, crop away the floor and walls if it offers to.'),
-      h('li', {}, 'Share → Export model → GLB, then choose Nidorama from the list of apps.')),
-    h('p', { class: 'hint' }, `Nidorama then puts the scan on ${o.name} at its real size and saves it for your other devices. If Nidorama is not in Scaniverse's list, save the file and choose it below.`),
+      h('li', {}, 'Share → Export model → GLB, then choose Dimora from the list of apps.')),
+    h('p', { class: 'hint' }, `Dimora then puts the scan on ${o.name} at its real size and saves it for your other devices. If Dimora is not in Scaniverse's list, save the file and choose it below.`),
     native.isNative ? h('button', { class: 'wide primary', onclick: async () => { if (!(await native.openScanner())) alert('Could not open Scaniverse. Install it from the Play Store, then try again.'); } }, icon('camera'), 'Open Scaniverse') : null,
     h('button', { class: 'wide', onclick: async () => { const file = await pickFile('.glb,model/gltf-binary'); if (file) { close(); receiveScan({ blob: file, name: file.name }); } } }, icon('file'), 'I have the scan file')));
 }

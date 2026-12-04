@@ -52,7 +52,7 @@ export async function saveTextFile(name, text) {
 
 /**
  * Download an APK and open Android's installer. onProgress gets 0..1.
- * Resolves 'installing', or 'needs-permission' when the user must first allow installs from Nidorama
+ * Resolves 'installing', or 'needs-permission' when the user must first allow installs from Dimora
  * (the settings screen for that has been opened).
  */
 export async function installUpdate(url, token, onProgress, { save = false, name = '' } = {}) {
@@ -84,7 +84,7 @@ export async function openScanner() {
   try { await Native.openScanner(); return true; } catch (e) { console.warn(e); return false; }
 }
 const sharedBlob = async (f) => (f?.path ? { name: f.name || 'scan.glb', blob: await (await fetch(Capacitor.convertFileSrc(f.path))).blob() } : null);
-/** A file another app shared into Nidorama (a scan exported from Scaniverse), once. */
+/** A file another app shared into Dimora (a scan exported from Scaniverse), once. */
 export async function takeSharedFile() {
   if (!Native) return null;
   try { return await sharedBlob(await Native.takeSharedFile()); } catch { return null; }

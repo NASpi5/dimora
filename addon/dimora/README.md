@@ -1,18 +1,18 @@
-# Nidorama
+# Dimora
 
 **Look down into your home and tap the things in it.**
 
-Nidorama is a floor-plan controller for Home Assistant. You draw your home once (or have it
+Dimora is a floor-plan controller for Home Assistant. You draw your home once (or have it
 drawn from a rough paper sketch), and every lamp, fan, blind, speaker and thermostat sits where
 it really is. Tap a lamp to switch it, swipe to dim it, hold it for everything it can do.
 
-![The plan with its widget panel](https://raw.githubusercontent.com/Nidorrery/Nidorama/main/addon/nidorama/screenshots/widget-panel.png)
+![The plan with its widget panel](https://raw.githubusercontent.com/NASpi5/dimora/main/addon/dimora/screenshots/widget-panel.png)
 
-![A room's controls](https://raw.githubusercontent.com/Nidorrery/Nidorama/main/addon/nidorama/screenshots/plan.png)
+![A room's controls](https://raw.githubusercontent.com/NASpi5/dimora/main/addon/dimora/screenshots/plan.png)
 
-![The whole site: house, shed, roofs and yard](https://raw.githubusercontent.com/Nidorrery/Nidorama/main/addon/nidorama/screenshots/site.png)
+![The whole site: house, shed, roofs and yard](https://raw.githubusercontent.com/NASpi5/dimora/main/addon/dimora/screenshots/site.png)
 
-![At night, with a few lights on](https://raw.githubusercontent.com/Nidorrery/Nidorama/main/addon/nidorama/screenshots/night.png)
+![At night, with a few lights on](https://raw.githubusercontent.com/NASpi5/dimora/main/addon/dimora/screenshots/night.png)
 
 ## What it does
 
@@ -42,23 +42,23 @@ it really is. Tap a lamp to switch it, swipe to dim it, hold it for everything i
 Edit mode turns the plan into a blueprint: draw walls, doors and windows, drop in furniture,
 then tap a lamp or a fan and connect it to the device in Home Assistant.
 
-![Drawing in blueprint](https://raw.githubusercontent.com/Nidorrery/Nidorama/main/addon/nidorama/screenshots/designer.png)
+![Drawing in blueprint](https://raw.githubusercontent.com/NASpi5/dimora/main/addon/dimora/screenshots/designer.png)
 
-![Connecting a lamp to Home Assistant](https://raw.githubusercontent.com/Nidorrery/Nidorama/main/addon/nidorama/screenshots/connect.png)
+![Connecting a lamp to Home Assistant](https://raw.githubusercontent.com/NASpi5/dimora/main/addon/dimora/screenshots/connect.png)
 
 ## Themes
 
 A theme changes the whole look, not only the colours.
 
-![Original, Jack and Frosted glass](https://raw.githubusercontent.com/Nidorrery/Nidorama/main/addon/nidorama/screenshots/themes.png)
+![Original, Jack and Frosted glass](https://raw.githubusercontent.com/NASpi5/dimora/main/addon/dimora/screenshots/themes.png)
 
-![Widgets in Jack](https://raw.githubusercontent.com/Nidorrery/Nidorama/main/addon/nidorama/screenshots/widgets.png)
+![Widgets in Jack](https://raw.githubusercontent.com/NASpi5/dimora/main/addon/dimora/screenshots/widgets.png)
 
-![A light's own page in Jack](https://raw.githubusercontent.com/Nidorrery/Nidorama/main/addon/nidorama/screenshots/light.png)
+![A light's own page in Jack](https://raw.githubusercontent.com/NASpi5/dimora/main/addon/dimora/screenshots/light.png)
 
 ## Everything stays at home
 
-Nidorama talks to Home Assistant over your own network. No accounts, no cloud, no tracking.
+Dimora talks to Home Assistant over your own network. No accounts, no cloud, no tracking.
 
 Also available as an Android app, which finds this add-on by itself. See the Documentation tab
 for setting up.

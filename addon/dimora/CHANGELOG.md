@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.0
+- Dimora: Nidorama 0.29.0 under its own name, icon and app id, so it installs beside Nidorama. Based on Nidorama, by the Nidorama authors
+- The add-on keeps its files in /share/dimora and answers on port 8766, so it can sit next to the Nidorama add-on
+
 ## 0.29.0
 - Cut-out shapes in the model maker: a part set to Cut out removes its shape from the parts it overlaps, for half-round benches, corner baths, basins and more
 - Fixed: the colour picker closed while you were still choosing a colour (in the model maker and in edit mode)

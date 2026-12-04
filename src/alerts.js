@@ -31,8 +31,8 @@ function fired(a, was, now) {
   return a.when === 'above' ? n > v && !(w > v) : n < v && !(w < v);
 }
 function show(a) {
-  if (native.isNative) return native.notifyAlert(a.name || 'Nidorama', messageOf(a), Math.abs([...a.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) | 0, 7)) % 100000);
-  try { if (window.Notification?.permission === 'granted') return void new Notification(a.name || 'Nidorama', { body: messageOf(a) }); } catch {}
+  if (native.isNative) return native.notifyAlert(a.name || 'Dimora', messageOf(a), Math.abs([...a.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) | 0, 7)) % 100000);
+  try { if (window.Notification?.permission === 'granted') return void new Notification(a.name || 'Dimora', { body: messageOf(a) }); } catch {}
   toast(`${a.name || 'Alert'}: ${messageOf(a)}`);
 }
 /** Watch the home's live state and raise the alerts that are switched on. Only while the app is running. */
@@ -61,7 +61,7 @@ export function automationFor(a, service) {
   const [domain, name] = (service || 'notify.notify').split('.');
   const action = [{ service: `${domain}.${name}`, data: { title: a.name || 'Home', message: messageOf(a) } }];
   if (a.quiet) action.push({ delay: { minutes: +a.quiet } }); // with mode: single, this is the quiet period
-  const config = { alias: a.name || alertText(a), description: 'Made in Nidorama. Edit it freely here.', trigger: [trigger], condition: [], action, mode: 'single' };
+  const config = { alias: a.name || alertText(a), description: 'Made in Dimora. Edit it freely here.', trigger: [trigger], condition: [], action, mode: 'single' };
   const t = trigger;
   const yaml = [
     `alias: ${q(config.alias)}`,
@@ -173,7 +173,7 @@ export function alertsSettings(head, redraw) {
 
 // ---------- a step list as a Home Assistant script ----------
 /** The steps of a tap (#70) as a Home Assistant script in YAML. */
-export function scriptFor(steps, main, name = 'Steps from Nidorama') {
+export function scriptFor(steps, main, name = 'Steps from Dimora') {
   const lines = [`alias: ${q(name)}`, 'sequence:'];
   for (const s of steps || []) {
     const e = s.entity || main, d = domainOf(e || '');

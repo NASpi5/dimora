@@ -43,7 +43,7 @@ export async function listRequests(token) {
 
 /** Log a request. It is not acted on until the owner approves it. */
 export function sendRequest(token, { kind, area, title, details, version }) {
-  const body = `${details || '(no details)'}\n\nAbout: ${areaName(area) || 'not said'}\n\n---\nSent from the Nidorama app ${version} · ${/Android/.test(navigator.userAgent) ? 'Android' : 'browser'}`;
+  const body = `${details || '(no details)'}\n\nAbout: ${areaName(area) || 'not said'}\n\n---\nSent from the Dimora app ${version} · ${/Android/.test(navigator.userAgent) ? 'Android' : 'browser'}`;
   return gh(token, '/issues', { method: 'POST', body: JSON.stringify({ title, body, labels: ['request', kind, ...(area ? [area] : [])] }) });
 }
 
@@ -65,7 +65,7 @@ export async function shrinkScreenshot(file) {
   throw new Error('That picture could not be made small enough');
 }
 export const attachScreenshot = (token, n, dataUrl, i) => gh(token, `/issues/${n}/comments`, { method: 'POST',
-  body: JSON.stringify({ body: `<!-- ${MARK} -->\n<details><summary>Screenshot ${i} (shown in the Nidorama app: More → Requests)</summary>\n\n\`\`\`\n${dataUrl}\n\`\`\`\n\n</details>` }) });
+  body: JSON.stringify({ body: `<!-- ${MARK} -->\n<details><summary>Screenshot ${i} (shown in the Dimora app: More → Requests)</summary>\n\n\`\`\`\n${dataUrl}\n\`\`\`\n\n</details>` }) });
 /** The screenshots attached to a request, as data URLs. */
 export async function screenshotsOf(token, n) {
   const comments = await gh(token, `/issues/${n}/comments?per_page=100`);

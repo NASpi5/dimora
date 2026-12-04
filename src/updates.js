@@ -42,7 +42,7 @@ export async function listBuilds(token = '') {
     const apk = (r.assets || []).find((a) => a.name.endsWith('.apk'));
     if (r.draft || !apk || !build) continue;
     const m = MARK.exec(r.body || '');
-    out.push({ id: r.id, build, version: (r.name || r.tag_name).replace(/^Nidorama\s*/, '').replace(/\s*\(.*\)$/, ''), channel: m ? m[1] : 'private', // builds from before channels were the owner's own
+    out.push({ id: r.id, build, version: (r.name || r.tag_name).replace(/^(Dimora|Nidorama)\s*/, '').replace(/\s*\(.*\)$/, ''), channel: m ? m[1] : 'private', // builds from before channels were the owner's own
       requests: m?.[2] ? m[2].split(',').filter(Boolean).map(Number) : [], url: apk.url, size: apk.size, at: r.published_at || r.created_at, body: r.body || '' });
   }
   return out.sort((a, b) => b.build - a.build);

@@ -1075,7 +1075,7 @@ export class Editor {
         h('p', { class: 'hint' }, 'Like making a plan from a sketch: the app contacts nothing. Results vary, so think of it as a starting point to fix up here.'),
         h('ol', { class: 'steps-list' },
           h('li', {}, 'Save the guide file. It explains the model format, with a chair as the example.'),
-          h('li', {}, 'In the chat assistant you use, attach the guide and a few photos of your furniture (front, side). Ask it to write a Nidorama model file for it, and give it the measurements if you have them.'),
+          h('li', {}, 'In the chat assistant you use, attach the guide and a few photos of your furniture (front, side). Ask it to write a Dimora model file for it, and give it the measurements if you have them.'),
           h('li', {}, 'Save its reply as a file and open it here. The model opens in the maker to fix up.')),
         h('div', { class: 'btns' },
           h('button', { class: 'wide', onclick: () => this.ctx.saveText?.('chair.nidorama-model.json', guideFile()) }, icon('file'), 'Save the guide file'),

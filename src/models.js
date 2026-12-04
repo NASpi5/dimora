@@ -119,8 +119,8 @@ export function cleanModel(raw) {
     const block = raw.match(/```(?:json)?\s*([\s\S]*?)```/); // a reply pasted with its code fence
     raw = JSON.parse((block ? block[1] : raw).replace(/,\s*([}\]])/g, '$1'));
   }
-  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.parts)) throw new Error('This is not a Nidorama model file: it has no parts.');
-  if (raw.schema && raw.schema !== MODEL_SCHEMA) throw new Error('This file is not a Nidorama model (it may be a home or a theme).');
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.parts)) throw new Error('This is not a Dimora model file: it has no parts.');
+  if (raw.schema && raw.schema !== MODEL_SCHEMA) throw new Error('This file is not a Dimora model (it may be a home or a theme).');
   const parts = raw.parts.slice(0, 120).map(cleanPart).filter(Boolean);
   if (!parts.length) throw new Error('This model has no parts that can be drawn.');
   const m = {
@@ -323,7 +323,7 @@ export async function fetchCommunity(force = false) {
 export function communityShare(m, { category, about }) {
   const file = JSON.stringify(JSON.parse(modelFile({ ...m, category })));
   const head = [`**${m.name}**`, `Category: ${categoryName(category)}`, `Size: ${m.size.map((v) => v.toFixed(2)).join(' × ')} m (width × depth × height), ${m.parts.length} parts`,
-    about ? `\n${about.trim().slice(0, 500)}` : '', `\nShared from the Nidorama app. Licence: ${COMMUNITY_LICENCE}.`].filter(Boolean).join('\n');
+    about ? `\n${about.trim().slice(0, 500)}` : '', `\nShared from Dimora, a fork of Nidorama. Licence: ${COMMUNITY_LICENCE}.`].filter(Boolean).join('\n');
   const title = `Community model: ${m.name}`;
   const base = `https://github.com/${COMMUNITY_REPO}/issues/new?title=${encodeURIComponent(title)}&body=`;
   const full = `${head}\n\n\`\`\`json\n${file}\n\`\`\`\n`;
@@ -359,7 +359,7 @@ export function guideFile() {
   return JSON.stringify({
     schema: MODEL_SCHEMA,
     _read_me: [
-      'This is a Nidorama model file: one piece of furniture (or anything else in a home) made of simple shapes, so it can be placed on a 3D floor plan in the Nidorama app.',
+      'This is a Dimora model file: one piece of furniture (or anything else in a home) made of simple shapes, so it can be placed on a 3D floor plan in the Dimora app.',
       'To a chat assistant: the person has given you this file together with one or more photos of something they own. Write a NEW file in exactly this format that describes the thing in their photos. Reply with the whole file as JSON in one code block.',
       'Keep it simple: a tidy toy model, not a detailed scan. Usually 3 to 30 parts; never more than 80. Get the main shapes, the proportions and the colours right.',
       'Measurements are in metres. Use the real measurements if the person gave them. If not, estimate from familiar things in the photos (a door is about 2.04 m tall, a kitchen bench about 0.9 m high, a dining chair seat about 0.45 m high).',

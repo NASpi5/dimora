@@ -1,18 +1,18 @@
-// The Nidorama add-on on the Home Assistant machine: shared folder for photos, models and renders,
+// The Dimora add-on on the Home Assistant machine: shared folder for photos, models and renders,
 // the user's own model library, and the render engine. Optional — the app works without it.
 import { setRemoteFetcher } from './blobs.js';
 
 export const remote = { base: null, headers: {}, info: null };
 const FILES = { photo: ['photos', '.jpg'], model: ['models', '.glb'] };
 
-/** Find the add-on: on the page's own address (ingress / add-on port), else beside Home Assistant on port 8765. */
+/** Find the add-on: on the page's own address (ingress / add-on port), else beside Home Assistant on port 8766 (Nidorama's own add-on keeps 8765, so both can be installed). */
 export async function connectAddon({ haUrl, token, addonUrl }) {
   remote.base = null;
   remote.info = null;
   const candidates = [[new URL('api/nidorama/', location.href).href, {}]];
   const headers = token ? { authorization: `Bearer ${token}` } : {};
   if (addonUrl) candidates.push([`${addonUrl.replace(/\/$/, '')}/api/nidorama/`, headers]);
-  else if (haUrl) { try { const u = new URL(haUrl); candidates.push([`${u.protocol}//${u.hostname}:8765/api/nidorama/`, headers]); } catch {} }
+  else if (haUrl) { try { const u = new URL(haUrl); candidates.push([`${u.protocol}//${u.hostname}:8766/api/nidorama/`, headers]); } catch {} }
   for (const [base, h] of candidates) {
     try {
       const r = await fetch(`${base}info`, { headers: h, signal: AbortSignal.timeout(4000) });
@@ -28,7 +28,7 @@ export async function connectAddon({ haUrl, token, addonUrl }) {
 }
 
 export async function addon(pathname, opts = {}) {
-  if (!remote.base) throw new Error('The Nidorama add-on is not reachable.');
+  if (!remote.base) throw new Error('The Dimora add-on is not reachable.');
   const r = await fetch(remote.base + pathname, { ...opts, headers: { ...remote.headers, ...(opts.headers || {}) } });
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `The add-on answered ${r.status}`);
   return r;

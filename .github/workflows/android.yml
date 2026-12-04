@@ -40,7 +40,7 @@ jobs:
           reqs=$(git log -1 --format=%B | grep -o '#[0-9]\+' | tr -d '#' | sort -un | paste -sd, -)
           echo "requests=$reqs" >> "$GITHUB_OUTPUT"
           # What this version brings (#130): its lines from the add-on's changelog, shown in the app's update prompt.
-          { echo 'notes<<NOTES_END'; awk -v v="## $base" '$0==v{f=1;next} /^## /{f=0} f && /^- /' addon/nidorama/CHANGELOG.md; echo 'NOTES_END'; } >> "$GITHUB_OUTPUT"
+          { echo 'notes<<NOTES_END'; awk -v v="## $base" '$0==v{f=1;next} /^## /{f=0} f && /^- /' addon/dimora/CHANGELOG.md; echo 'NOTES_END'; } >> "$GITHUB_OUTPUT"
 
       # Signing key from the repository's secrets, when it has one (see android/app/build.gradle).
       - name: Signing key
@@ -95,16 +95,16 @@ jobs:
 
       - name: Name the APK
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk "Nidorama-${{ steps.v.outputs.tag }}.apk"
-          # The same file under a fixed name, so releases/latest/download/Nidorama.apk always gives the newest Stable build.
-          cp "Nidorama-${{ steps.v.outputs.tag }}.apk" Nidorama.apk
+          cp android/app/build/outputs/apk/release/app-release.apk "Dimora-${{ steps.v.outputs.tag }}.apk"
+          # The same file under a fixed name, so releases/latest/download/Dimora.apk always gives the newest Stable build.
+          cp "Dimora-${{ steps.v.outputs.tag }}.apk" Dimora.apk
           # Any home files kept in homes/<name>/home.json are published beside the APK as examples.
           for f in homes/*/home.json; do [ -f "$f" ] && cp "$f" "$(basename "$(dirname "$f")").nidorama.json"; done; true
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Nidorama-apk
-          path: Nidorama-*.apk
+          name: Dimora-apk
+          path: Dimora-*.apk
 
       # Only builds signed with the release key are published: anything else could not install over them.
       - name: Publish release
@@ -113,12 +113,12 @@ jobs:
         with:
           tag_name: ${{ steps.v.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: Nidorama ${{ steps.v.outputs.version }} (${{ github.ref_name }})
+          name: Dimora ${{ steps.v.outputs.version }} (${{ github.ref_name }})
           prerelease: true # a build only becomes "the latest release" when it is promoted to Stable
           make_latest: false
           files: |
-            Nidorama-*.apk
-            Nidorama.apk
+            Dimora-*.apk
+            Dimora.apk
             *.nidorama.json
           body: |
             <!-- nidorama:channel=${{ steps.v.outputs.channel }} requests=${{ steps.v.outputs.requests }} -->

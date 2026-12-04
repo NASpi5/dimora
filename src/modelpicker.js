@@ -9,7 +9,7 @@ import { remote } from './remote.js';
 /** The model sources switched on for this device. */
 export function modelSources() {
   const out = [];
-  if (remote.base) out.push(Object.assign(indexSource(`${remote.base}library`, { headers: remote.headers }), { id: 'ha', name: 'Your Home Assistant library', note: `.glb files in ${remote.info?.folder || '/share/nidorama'}/library` }));
+  if (remote.base) out.push(Object.assign(indexSource(`${remote.base}library`, { headers: remote.headers }), { id: 'ha', name: 'Your Home Assistant library', note: `.glb files in ${remote.info?.folder || '/share/dimora'}/library` }));
   if (device.onlineLibrary !== false) out.push(polyHaven);
   for (const url of device.modelSources || []) out.push(indexSource(url));
   return out;
@@ -97,7 +97,7 @@ export function librarySettings(rerender) {
   return [
     h('h3', { class: 'pad' }, '3D model libraries'),
     h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: device.onlineLibrary !== false, onchange: (e) => { device.onlineLibrary = e.target.checked; saveDevice(); } }), 'Poly Haven: free public-domain models (downloads from polyhaven.com when you pick one)'),
-    h('p', { class: 'hint' }, remote.base ? `Your own library: copy .glb files into ${remote.info?.folder || '/share/nidorama'}/library on the Home Assistant machine.` : 'Your own library: install the Nidorama add-on in Home Assistant, then copy .glb files into its library folder.'),
+    h('p', { class: 'hint' }, remote.base ? `Your own library: copy .glb files into ${remote.info?.folder || '/share/dimora'}/library on the Home Assistant machine.` : 'Your own library: install the Dimora add-on in Home Assistant, then copy .glb files into its library folder.'),
     (device.modelSources || []).map((url) => h('div', { class: 'row pad' }, h('div', { class: 'row-label' }, h('div', { class: 'sub' }, url)),
       h('button', { class: 'round small', 'aria-label': `Remove library ${url}`, onclick: () => { device.modelSources = device.modelSources.filter((u) => u !== url); saveDevice(); rerender(); } }, icon('trash')))),
     h('label', {}, 'Link another library (address of its index file)', add),

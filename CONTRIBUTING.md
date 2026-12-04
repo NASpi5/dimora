@@ -1,6 +1,6 @@
-# Contributing to Nidorama
+# Contributing to Dimora
 
-Thank you for wanting to help. Nidorama is developed in the open, and ideas, bug reports and code
+Thank you for wanting to help. Dimora is developed in the open, and ideas, bug reports and code
 are all welcome.
 
 ## Ideas and problems
@@ -25,7 +25,7 @@ can choose which builds your device receives in Settings → Updates.
 
 ## Licence of contributions
 
-Nidorama is licensed under the GNU Affero General Public License, version 3 (`LICENSE`), with
+Dimora is licensed under the GNU Affero General Public License, version 3 (`LICENSE`), with
 the additional permission for app stores described in `NOTICE`.
 
 There is no agreement to sign. **By contributing, you agree that your contribution is licensed
@@ -37,4 +37,10 @@ licence, and not code your employer owns unless they agree.
 
 ## Name and logo
 
-See `TRADEMARKS.md`. The licence covers the code, not the name.
+Dimora is a fork of Nidorama. `TRADEMARKS.md` is the Nidorama project's policy for its own name and
+icon, which this fork follows. The licence covers the code, not the names.
+
+## Changes that also suit Nidorama
+
+Fixes and features that are not specific to this fork are worth offering to Nidorama as well, at
+https://github.com/Nidorrery/Nidorama.
