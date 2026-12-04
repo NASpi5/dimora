@@ -121,3 +121,7 @@ Materials so far: `timber-dark`, `marble-tile`, `mosaic-tile`, `decking`, `stair
   furniture `{ kind, at }` may name one of them.
 - v0.29: a part with `cut: true` is a cut-out: not drawn, it removes its shape from the parts of the same object it overlaps
   (`src/cuts.js`, three-bvh-csg). Older versions draw it as an ordinary part.
+- Dimora: `sources: [{ name, credit, licence, licenceUrl, url, what, ref }]` — data the home was made from, with the
+  credit its licence asks for (shown under the home's "Data sources"). `imported: { from: 'address', at, osm, guessed[],
+  partyWalls, turn }` — a draft made by "Start from the address" (`src/importer.js`): which OpenStreetMap building, and
+  what had to be guessed. `walls[].party: true` — a wall shared with the building next door (no windows there).

@@ -891,6 +891,7 @@ function renderWelcome() {
       seg([['metric', 'Metric'], ['imperial', 'Imperial']], app.units, (v) => { setUnits(v); renderWelcome(); })),
     h('button', { class: 'wide primary', onclick: createHome }, icon('plus'), 'Create a home'),
     h('button', { class: 'wide', onclick: () => sketchGuide() }, icon('edit'), 'Make a plan from a paper sketch'),
+    h('button', { class: 'wide', onclick: () => homeFromAddressSheet() }, icon('compass'), 'Start from the address (the outside, as a draft)'),
     h('button', { class: 'wide', onclick: () => fileInput.click() }, icon('file'), 'Import a home file, or restore a backup'),
     h('button', { class: 'wide ghost', onclick: () => { const hm = sampleHome(); ensureDemoEntities(); show({ homeId: hm.id, kind: 'level', id: hm.levels[0].id }); } }, icon('star'), 'Try the sample home')));
 }
@@ -948,7 +949,45 @@ function startOwnHome() {
     h('div', { class: 'stack pad' },
       h('button', { class: 'wide primary', onclick: () => { close(); createHome(); } }, icon('plus'), 'Draw it myself'),
       h('button', { class: 'wide', onclick: () => { close(); sketchGuide(); } }, icon('edit'), 'Make a plan from a paper sketch'),
+      h('button', { class: 'wide', onclick: () => { close(); homeFromAddressSheet(); } }, icon('compass'), 'Start from the address'),
       h('button', { class: 'wide', onclick: () => { close(); fileInput.click(); } }, icon('file'), 'Import a home file'))));
+}
+/** Credits for data a home was made from (OpenStreetMap's licence asks for them wherever the result is shown). */
+function sourcesText(hm) {
+  return (hm.sources || []).map((s) => `${s.what ? `${s.what[0].toUpperCase()}${s.what.slice(1)}: ` : ''}${s.name}, ${s.credit || ''}${s.licence ? `, ${s.licence}` : ''}${s.url ? `\n${s.url}` : ''}`).join('\n\n')
+    + (hm.imported?.guessed?.length ? `\n\nGuessed, as the map did not say: ${hm.imported.guessed.join(', ')}.` : '');
+}
+/** A draft of the outside of a home from its address (src/importer.js). Nothing leaves the device until Import is pressed. */
+function homeFromAddressSheet() {
+  const input = h('input', { type: 'text', placeholder: 'e.g. 12 Example Road, London', autocomplete: 'street-address' });
+  const status = h('p', { class: 'hint pad' });
+  const go = h('button', { class: 'wide primary' }, icon('compass'), 'Import the outside');
+  const close = modal(h('div', { class: 'menu' },
+    h('div', { class: 'panel-head' }, h('h2', {}, 'Start from the address'), h('button', { class: 'round small', 'aria-label': 'Close', onclick: () => close() }, icon('close'))),
+    h('p', { class: 'hint pad' }, 'Dimora drafts the outside of the building from OpenStreetMap: its outline, how many floors it has and its roof, with shared walls to the neighbours. Rooms, doors and windows are yours to draw. Anything the map does not say is guessed, and you are told what.'),
+    h('p', { class: 'hint pad' }, 'When you press Import, the address you type goes to OpenStreetMap\'s address search (nominatim.openstreetmap.org), and the point it finds goes to an OpenStreetMap building service (overpass-api.de). Nothing else leaves this device, and nothing is sent before then.'),
+    h('div', { class: 'stack pad' }, h('label', {}, 'Address', input), go, status),
+    h('p', { class: 'hint pad' }, 'Map data © OpenStreetMap contributors, under the Open Database Licence (openstreetmap.org/copyright).')));
+  const run = async () => {
+    const text = input.value.trim();
+    if (!text || go.disabled) return;
+    go.disabled = true; status.textContent = 'Looking up the address…';
+    try {
+      const { homeFromAddress } = await import('./importer.js');
+      const draft = await homeFromAddress(text);
+      const hm = await importHome(JSON.stringify(draft));
+      close();
+      editMode = true;
+      show({ homeId: hm.id, kind: 'level', id: hm.levels[0].id });
+      applyEditChrome();
+      toast(`Drafted from OpenStreetMap: ${hm.levels.filter((L) => !L.roof).length} floor${hm.levels.filter((L) => !L.roof).length === 1 ? '' : 's'} and a roof.${draft.imported.guessed.length ? ` Guessed: ${draft.imported.guessed.join(', ')}.` : ''}`);
+    } catch (e) {
+      status.textContent = e.message || String(e);
+    } finally { go.disabled = false; }
+  };
+  go.onclick = run;
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+  setTimeout(() => input.focus(), 50);
 }
 function createHome() {
   const name = prompt('Name of the home', 'My home');
@@ -1214,6 +1253,7 @@ function placesSheet() {
         h('div', { class: 'panel-head' }, h('h2', {}, hm.name), h('button', { class: 'round small', 'aria-label': 'Close', onclick: () => close() }, icon('close'))),
         menuItem('edit', 'Rename', null, act(() => { const n = prompt('Home name', hm.name); if (n) { mutate(hm, (x) => (x.name = n.trim()), { undoable: false }); renderNav(); openSheet = 'places'; renderSheet(); } })),
         menuItem('file', 'Export as a file', null, act(() => exportCurrent(hm))),
+        hm.sources?.length ? menuItem('help', 'Data sources', null, act(() => alert(sourcesText(hm)))) : null,
         h('div', { class: 'msep' }),
         h('div', { class: 'danger-item' }, menuItem('trash', 'Delete this home', null, act(() => { if (confirm(`Delete "${hm.name}" from this app? Export it first if you want to keep it.`)) { deleteHome(hm.id); show(valid(cur) ? cur : firstView()); if (lib.homes.length) { openSheet = 'places'; renderSheet(); } } })))));
     };
@@ -1278,7 +1318,8 @@ function placesSheet() {
   }
   if (editMode) items.push(h('div', { class: 'btns pad' },
     h('button', { class: 'wide', onclick: () => { closeSheet(); createHome(); } }, icon('plus'), 'New home'),
-    h('button', { class: 'wide', onclick: () => { closeSheet(); fileInput.click(); } }, icon('file'), 'Import file')));
+    h('button', { class: 'wide', onclick: () => { closeSheet(); fileInput.click(); } }, icon('file'), 'Import file')),
+    h('div', { class: 'btns pad' }, h('button', { class: 'wide ghost', onclick: () => { closeSheet(); homeFromAddressSheet(); } }, icon('compass'), 'New home from an address')));
   return h('div', { class: 'menu' + (editMode ? ' editing-menu' : '') }, h('div', { class: 'menu-head places-head' }, h('span', { class: 'grow' }, editMode ? 'Edit homes and dashboards' : 'Homes and dashboards')), items);
 }
 

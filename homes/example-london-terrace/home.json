@@ -58,11 +58,11 @@
       }
      ],
      "sides": {
-      "r": {
+      "l": {
        "finish": "brick",
        "color": "#b5651d"
       },
-      "l": {
+      "r": {
        "finish": "paint",
        "color": "#f2efe8"
       }
@@ -117,11 +117,11 @@
       }
      ],
      "sides": {
-      "r": {
+      "l": {
        "finish": "brick",
        "color": "#b5651d"
       },
-      "l": {
+      "r": {
        "finish": "paint",
        "color": "#f2efe8"
       }
@@ -671,11 +671,11 @@
       }
      ],
      "sides": {
-      "r": {
+      "l": {
        "finish": "brick",
        "color": "#b5651d"
       },
-      "l": {
+      "r": {
        "finish": "paint",
        "color": "#f2efe8"
       }
@@ -740,11 +740,11 @@
       }
      ],
      "sides": {
-      "r": {
+      "l": {
        "finish": "brick",
        "color": "#b5651d"
       },
-      "l": {
+      "r": {
        "finish": "paint",
        "color": "#f2efe8"
       }
