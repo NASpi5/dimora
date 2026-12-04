@@ -17,8 +17,9 @@ there.
   [OpenStreetMap](https://www.openstreetmap.org/copyright): the outline, one plan per floor, the
   roof, a first guess at the front door and the windows, and the buildings and street around it on
   the whole-site view. Walls shared with the house next door get no windows, and a terrace's roof
-  runs from one party wall to the other. You then draw the rooms inside. Nothing is sent anywhere
-  until you press Look up, and the address is not kept in the home.
+  runs from one party wall to the other. In England, the Environment Agency's LiDAR measures the
+  building's walls and roof, for its floors, storey height and roof shape. You then draw the rooms
+  inside. Nothing is sent anywhere until you press Look up, and the address is not kept in the home.
 - **A London terrace to try.** A made-up Victorian terraced house: hall and stairs, a knocked-through
   front and dining room, a kitchen in the back extension with a side return, two bedrooms and a
   bathroom upstairs, a slate roof, and the houses next door. Every device in it is pretend.
@@ -84,4 +85,5 @@ licence. "Nidorama" and its icon belong to the Nidorama project and are not used
 see [`TRADEMARKS.md`](TRADEMARKS.md), the Nidorama project's policy, which Dimora follows.
 
 Map data used by "Start from an address" is © OpenStreetMap contributors, available under the
-Open Database Licence; none of it is bundled with the app.
+Open Database Licence; heights in England are © Environment Agency copyright and/or database right
+2022, under the Open Government Licence v3.0. None of it is bundled with the app.

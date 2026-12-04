@@ -129,7 +129,9 @@ Materials so far: `timber-dark`, `marble-tile`, `mosaic-tile`, `decking`, `stair
 
 - `sources[]`: where parts of the home came from, for credit: `{ name, text, licence, url, what }`. A home made
   with "Start from an address" has `{ name: "OpenStreetMap", text: "© OpenStreetMap contributors", licence:
-  "ODbL 1.0", url: "https://www.openstreetmap.org/copyright", what }`. Keep it when you share such a file.
+  "ODbL 1.0", url: "https://www.openstreetmap.org/copyright", what }`, and in England, when the building's height was
+  measured, `{ name: "Environment Agency LiDAR", text: "© Environment Agency copyright and/or database right 2022",
+  licence: "Open Government Licence v3.0", url, what }`. Keep them when you share such a file.
   No address, coordinates or map ids are written into the home.
 - `objects[].kind: "building"`: a plain block standing for a building that is not part of the home (the houses
   next door, on the whole-site dashboard). It is only its `parts` (boxes, and `wedge` parts for roof slopes) and

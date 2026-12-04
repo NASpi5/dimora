@@ -1,18 +1,20 @@
 // "Start from an address" (Dimora): the screens around src/osm.js. The person types an address and presses
 // Look up; nothing is sent before that, and the note above the button says what is sent and where.
 import { h, nodes, icon, modal, seg, len } from './ui.js';
-import { searchAddress, buildingsNear, pickBuilding, studyBuilding, homeFromStudy, projector, cleanRing, CREDIT } from './osm.js';
+import { searchAddress, buildingsNear, pickBuilding, studyBuilding, withHeights, homeFromStudy, projector, cleanRing, CREDIT } from './osm.js';
+import { fetchLidar, measureHeights, inCoverage, LIDAR_CREDIT } from './lidar.js';
 
 const ROOFS = [['gable', 'Gable'], ['hip', 'Hip'], ['skillion', 'Lean-to'], ['flat', 'Flat']];
 const offline = (e) => (e instanceof TypeError ? 'OpenStreetMap could not be reached. Check the internet connection and try again.' : e.message || String(e));
 
 /** Open the importer. `onHome(home)` gets the finished home; `onDraw()` is for drawing one by hand instead. */
 export function openAddressImport({ onHome, onDraw }) {
-  const s = { step: 'ask', query: '', note: '', places: [], place: null, found: null, chosen: null, study: null, opts: null };
+  const s = { step: 'ask', query: '', note: '', places: [], place: null, found: null, chosen: null, study: null, opts: null, heights: new Map() };
   const box = h('div', { class: 'menu addr' });
   const close = modal(box);
   const head = (title) => h('div', { class: 'panel-head' }, h('h2', {}, title), h('button', { class: 'round small', 'aria-label': 'Close', onclick: () => close() }, icon('close')));
-  const credit = () => h('p', { class: 'hint addr-credit' }, 'Map data ', h('a', { href: CREDIT.url, target: '_blank', rel: 'noopener' }, CREDIT.text), ', under the Open Database Licence.');
+  const credit = () => h('p', { class: 'hint addr-credit' }, 'Map data ', h('a', { href: CREDIT.url, target: '_blank', rel: 'noopener' }, CREDIT.text), ', under the Open Database Licence. Heights in England ',
+    LIDAR_CREDIT.text, ', under the ', h('a', { href: LIDAR_CREDIT.url, target: '_blank', rel: 'noopener' }, LIDAR_CREDIT.licence), '.');
 
   async function lookUp() {
     const q = s.query.trim();
@@ -31,12 +33,22 @@ export function openAddressImport({ onHome, onDraw }) {
       s.found = await buildingsNear(place.lat, place.lon);
       const b = pickBuilding(s.found, place.lat, place.lon, place);
       if (!b) { s.step = 'none'; s.note = ''; return draw(); }
-      chooseBuilding(b);
+      await chooseBuilding(b);
     } catch (e) { s.step = 'ask'; s.note = offline(e); draw(); }
   }
-  function chooseBuilding(b) {
+  async function chooseBuilding(b) {
     s.chosen = b;
-    s.study = studyBuilding(s.found, b, s.place.lat, s.place.lon, { country: s.place.country, road: s.place.road });
+    const study = studyBuilding(s.found, b, s.place.lat, s.place.lon, { country: s.place.country, road: s.place.road });
+    // In England, measure the building (once per building). Any failure just leaves the map's figures and guesses.
+    if (!s.heights.has(b.id) && inCoverage(s.place.lat, s.place.lon)) {
+      s.step = 'busy'; s.note = 'Measuring its height…'; draw();
+      const grids = await fetchLidar(b.ring);
+      let m = null;
+      try { m = measureHeights(grids, study.outline, study.toPlan); } catch { m = null; }
+      s.heights.set(b.id, m);
+      if (s.chosen !== b) return; // another building was chosen meanwhile
+    }
+    s.study = withHeights(study, s.heights.get(b.id));
     const info = s.study.info;
     s.opts = { name: s.opts?.name || 'My home', floors: info.floors, only: null, roof: info.roof, openings: true, neighbours: true };
     s.step = 'building'; s.note = ''; draw();
@@ -62,8 +74,9 @@ export function openAddressImport({ onHome, onDraw }) {
   }
 
   function buildingScreen() {
-    const st = s.study, info = st.info, o = s.opts, said = info.said;
-    const guess = (k) => (said[k] ? '' : ' (a guess)');
+    const st = s.study, info = st.info, o = s.opts, said = info.said, got = st.measured || {}, H = info.heights;
+    const guess = (k) => (got[k] ? ' (measured)' : said[k] ? ' (from the map)' : ' (a guess)');
+    const tried = s.heights.has(s.chosen.id);
     const name = h('input', { type: 'text', value: o.name, autocomplete: 'off', 'aria-label': 'Name of the home', oninput: (e) => { o.name = e.target.value; } });
     const floors = h('div', { class: 'btns addr-step' },
       h('button', { class: 'round small', 'aria-label': 'One floor fewer', disabled: o.floors <= 1, onclick: () => { o.floors -= 1; if (o.only != null) o.only = Math.min(o.only, o.floors - 1); draw(); } }, icon('minus')),
@@ -75,6 +88,9 @@ export function openAddressImport({ onHome, onDraw }) {
       map(),
       h('p', { class: 'hint pad' }, 'Tap another building to choose it instead. Darker lines are walls shared with the building next door: they get no windows.'),
       h('p', { class: 'pad addr-facts' }, `About ${len(st.size[0], 1)} by ${len(st.size[1], 1)}, ${info.floors} floor${info.floors === 1 ? '' : 's'}${guess('floors')}, ${ROOFS.find((r) => r[0] === info.roof)?.[1].toLowerCase()} roof${guess('roof')}.`),
+      H ? h('p', { class: 'hint pad' }, `Measured by the Environment Agency's LiDAR: walls about ${len(H.eaves, 1)} high and the top of the roof about ${len(H.ridge, 1)}${got.roof || got.pitch ? '' : ' (its shape is not clear from above, so the roof is from the map or guessed)'}, so each floor is ${len(info.ceiling, 2)} to the ceiling${got.pitch ? ', and the roof\'s slope is measured too' : ''}.`
+        + (H.lower ? ` Part of the outline is lower, about ${len(H.lower.height, 1)} (an extension?): it is drawn as tall as the rest, so lower it in edit mode.` : ''))
+        : tried ? h('p', { class: 'hint pad' }, 'Its height could not be measured here, so the floors and the roof are from the map or guessed.') : null,
       h('label', { class: 'field pad' }, h('span', {}, 'Name of the home'), name),
       h('div', { class: 'row pad' }, h('div', { class: 'row-label' }, h('div', {}, 'Floors'), h('div', { class: 'sub' }, 'Above the ground, not counting the roof')), floors),
       h('div', { class: 'row pad' }, h('div', { class: 'row-label' }, h('div', {}, 'Make plans for')),
@@ -113,7 +129,7 @@ export function openAddressImport({ onHome, onDraw }) {
       h('p', { class: 'pad' }, 'Dimora can draw the outside of your building from OpenStreetMap, the free map anyone can edit: its shape, its floors and its roof. You then draw the rooms inside.'),
       h('div', { class: 'addr-ask pad' }, input, h('button', { class: 'chip', disabled: busy, onclick: lookUp }, icon('search'), 'Look up')),
       s.note ? h('p', { class: 'hint pad' + (busy ? '' : ' warn'), role: 'status' }, s.note) : null,
-      h('p', { class: 'hint pad addr-privacy' }, 'When you press Look up, what you typed goes to OpenStreetMap\'s address search (nominatim.openstreetmap.org), and the spot it finds goes to the Overpass map service (overpass-api.de) to fetch the buildings around it. Nothing else is sent, and the address is not kept in the home.'),
+      h('p', { class: 'hint pad addr-privacy' }, 'When you press Look up, what you typed goes to OpenStreetMap\'s address search (nominatim.openstreetmap.org), and the spot it finds goes to the Overpass map service (overpass-api.de) to fetch the buildings around it. If the building is in England, its position (the corners of a small box around it, never the address) then goes to the Environment Agency\'s height service (environment.data.gov.uk) to measure its walls and roof. Nothing else is sent, and neither the address nor the position is kept in the home.'),
       credit()));
     if (!busy) setTimeout(() => input.focus(), 50);
   }

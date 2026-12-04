@@ -5,7 +5,9 @@
 // outside walls, and the street tells which side is the front. The plan is in metres from its own corner:
 // no address, coordinates or map ids are kept in the home.
 // Map data © OpenStreetMap contributors, under the Open Database Licence 1.0.
+// In England, measured heights (src/lidar.js) can replace the guesses: see withHeights.
 import { uid } from './catalog.js';
+import { LIDAR_CREDIT } from './lidar.js';
 import { newPiece, roofLevel, makeSite } from './site.js';
 
 export const SOURCES = {
@@ -326,8 +328,27 @@ export function studyBuilding(found, chosen, lat, lon, { country = '', road = ''
   });
   const place = { x: r2(rot(m, a)[0]), y: r2(rot(m, a)[1]), rot: r2(deg(a)) };
   const xs = outline.map((p) => p[0]), ys = outline.map((p) => p[1]);
-  return { outline, square: !!square, party, front: best < 60 ? front : -1, place, info, size: [r2(Math.max(...xs)), r2(Math.max(...ys))], others: others.map((o) => ({ tags: o.b.tags, site: o.site, plan: o.site.map(toPlan) })), streets, site, angle: a };
+  // toPlan puts a latitude and longitude on the plan (for measuring heights); it is never kept in the home.
+  return { toPlan: (ll) => toPlan(P(ll)), outline, square: !!square, party, front: best < 60 ? front : -1, place, info, size: [r2(Math.max(...xs)), r2(Math.max(...ys))], others: others.map((o) => ({ tags: o.b.tags, site: o.site, plan: o.site.map(toPlan) })), streets, site, angle: a };
 }
+
+/** The study with measured heights (src/lidar.js measureHeights) in place of guesses: the floors (unless the map
+ *  gives them), the storey height, the roof's shape and pitch (unless the map gives them) and, on a detached
+ *  building, which way its ridge runs. `measured` says which values were measured. Without heights, unchanged. */
+export function withHeights(study, m) {
+  if (!m) return study;
+  const info = { ...study.info, heights: { eaves: m.eaves, ridge: m.ridge, ...(m.lower ? { lower: m.lower } : {}) } }, said = info.said, measured = {};
+  if (!said.floors) { info.floors = Math.max(1, Math.min(40, Math.round(m.eaves / 3))); measured.floors = true; }
+  info.ceiling = storey(m.eaves, info.floors); measured.ceiling = true;
+  if (m.roofClear !== false) { // a roof neither flat nor clearly pitched is left to the map and the guesses
+    if (!said.roof) { info.roof = m.flat ? 'flat' : m.hipped ? 'hip' : 'gable'; measured.roof = true; }
+    if (!said.pitch && !m.flat && info.roof !== 'flat') { info.roofHeight = Math.round((m.ridge - m.eaves) * 10) / 10; measured.pitch = true; }
+  }
+  if (!info.orientation && m.sure && !study.party.some(Boolean)) info.orientation = m.ridgeAlongX === (study.size[0] >= study.size[1]) ? 'along' : 'across';
+  return { ...study, info, measured };
+}
+/** Storey height (floor to ceiling) for walls `eaves` metres high over `floors` floors. */
+const storey = (eaves, floors) => Math.max(2.3, Math.min(4, Math.round((eaves / floors - 0.3) * 20) / 20));
 
 /** Windows spread along a side (and the front door on the front), as openings measured from the wall's start.
  *  A long front gets its door in the middle; a narrow one (a terraced house) near one end, with windows beside it. */
@@ -431,14 +452,16 @@ export function homeFromStudy(study, opts = {}) {
   const info = study.info;
   const floors = Math.max(1, Math.min(40, opts.floors ?? info.floors));
   const only = opts.only == null ? null : Math.max(0, Math.min(floors - 1, opts.only));
-  const ceiling = opts.ceiling ?? info.ceiling, t = 0.3;
+  // With measured walls, a different number of floors shares the same height.
+  const ceiling = opts.ceiling ?? (info.heights && floors !== info.floors ? storey(info.heights.eaves, floors) : info.ceiling), t = 0.3;
   const roof = opts.roof || info.roof, openings = opts.openings !== false;
   const style = ['gb', 'ie'].includes(opts.country || '') ? 'double-hung' : 'grid';
   const centre = insetRing(study.outline, t / 2).map((p) => [r2(p[0]), r2(p[1])]);
   const outside = { finish: info.finish, ...(info.color ? { color: info.color } : {}) };
   const home = { schema: 'nidorama.home/1', id: uid('home'), name: (opts.name || 'My home').trim() || 'My home', units: 'metres', axes: 'x east, y south, z up from finished floor',
     homeAssistant: {}, levels: [], pages: [], siteV: 2, updatedAt: Date.now(),
-    sources: [{ ...CREDIT, what: 'The outline of the building, its number of floors and its roof' }] };
+    sources: [{ ...CREDIT, what: 'The outline of the building, its number of floors and its roof' },
+      ...(study.measured ? [{ ...LIDAR_CREDIT, what: 'The height of the walls and the roof, measured' }] : [])] };
   for (let f = 0; f < floors; f++) {
     if (only != null && f !== only) continue;
     const L = emptyLevel(levelName(f), f, study.place, ceiling);
