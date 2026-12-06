@@ -19,7 +19,7 @@ there.
   the whole-site view. Walls shared with the house next door get no windows, and a terrace's roof
   runs from one party wall to the other. In England, the Environment Agency's LiDAR measures the
   building's walls and roof, for its floors, storey height and roof shape. You then draw the rooms
-  inside. Nothing is sent anywhere until you press Look up, and the address is not kept in the home.
+  inside. Nothing is sent anywhere until you press Find my home, and the address is not kept in the home.
 - **A London terrace to try.** A made-up Victorian terraced house: hall and stairs, a knocked-through
   front and dining room, a kitchen in the back extension with a side return, two bedrooms and a
   bathroom upstairs, a slate roof, and the houses next door. Every device in it is pretend.

@@ -1,7 +1,7 @@
 // What opens when a widget is tapped (#73): not the bare entity, but a screen made for it —
 // a forecast for weather, a big clock with alarms, a full thermostat, the calendar with what is
 // coming up, a full music player. Data comes from the home system through `app.ask`.
-import { h, nodes, icon, modal, st, app, slider, throttled, sliding, toast, entityName } from './ui.js';
+import { weatherText, h, nodes, icon, modal, st, app, slider, throttled, sliding, toast, entityName } from './ui.js';
 import { device, saveDevice } from './store.js';
 import { nativeControls, cameraImage } from './controls.js';
 import { uid } from './catalog.js';
@@ -64,7 +64,7 @@ function weatherView(c) {
     const lo = daily ? Math.min(...daily.map((d) => d.templow ?? d.temperature)) : 0, hi = daily ? Math.max(...daily.map((d) => d.temperature)) : 1;
     return [head(name(c)),
       s ? h('div', { class: 'wv-now' }, icon(WEATHER_ICON[s.state] || 'cloud'), h('div', { class: 'wv-temp' }, t(a.temperature)),
-        h('div', { class: 'wv-cond' }, h('b', {}, nice(s.state)), today ? h('span', {}, `High ${t(today.temperature)} · Low ${t(today.templow)}`) : null)) : h('p', { class: 'hint' }, 'This weather is not in your home system yet.'),
+        h('div', { class: 'wv-cond' }, h('b', {}, weatherText(s.state)), today ? h('span', {}, `High ${t(today.temperature)} · Low ${t(today.templow)}`) : null)) : h('p', { class: 'hint' }, 'This weather is not in your home system yet.'),
       facts.length ? h('div', { class: 'wv-facts' }, facts.map(([k, v]) => h('div', {}, h('b', {}, v), h('span', {}, k)))) : null,
       hourly?.length ? [h('h3', {}, 'Next hours'), h('div', { class: 'wv-hours' }, hourly.slice(0, 18).map((x) => h('div', {},
         h('span', {}, new Date(x.datetime).toLocaleTimeString(undefined, { hour: 'numeric' })), icon(WEATHER_ICON[x.condition] || 'cloud'), h('b', {}, t(x.temperature)),

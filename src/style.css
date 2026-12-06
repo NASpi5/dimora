@@ -600,6 +600,7 @@ input[type=range].hue { background: linear-gradient(90deg, red, #ff0, #0f0, #0ff
 .w-big { font-size: 30px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .w-unit { font-size: 15px; font-weight: 600; color: var(--muted); margin-left: 3px; }
 .tile.widget .tile-state { text-transform: capitalize; }
+.tile.widget .tile-state.w-facts, .tile.widget .tile-state.w-cond { text-transform: none; } /* "km/h" stays km/h */
 .tile.w-camera { padding: 0; overflow: hidden; }
 .tile.w-camera .cam { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .tile.w-camera .cam.none, .tile.w-camera .cam:not([src]) { display: none; }
@@ -1070,7 +1071,8 @@ textarea.yaml { font: 12px/1.45 ui-monospace, 'Roboto Mono', Menlo, monospace; w
 .cats { scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); padding-right: 20px; }
 .cats::-webkit-scrollbar { display: none; }
 /* Start from an address (Dimora) */
-.addr-ask { display: flex; gap: 8px; align-items: center; }
+.addr-ask { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.addr-privacy-more summary { cursor: pointer; font-size: 13px; color: var(--muted); text-decoration: underline; min-height: 32px; display: flex; align-items: center; }
 .addr-ask input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--chip); color: var(--ink); font: inherit; }
 .addr-map { margin: 4px 8px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #e9e4da; }
 .addr-map svg { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; }
@@ -1085,3 +1087,24 @@ textarea.yaml { font: 12px/1.45 ui-monospace, 'Roboto Mono', Menlo, monospace; w
 .addr-step b { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; align-self: center; }
 .addr-credit { padding: 6px 8px 2px; font-size: 12px; }
 .addr-credit a { color: inherit; }
+
+/* Welcome screen (Dimora): three big choices, the rest folded away */
+.welcome { padding: 0 16px 32px; box-sizing: border-box; }
+.welcome > p { font-size: 16px; }
+.welcome h2.welcome-step { margin: 8px 0 0; font-size: 17px; text-align: left; }
+.start-card { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 14px; text-align: left; border-radius: var(--radius); border: 1px solid var(--line); background: var(--chip); color: inherit; font: inherit; cursor: pointer; box-sizing: border-box; }
+.start-card:active { transform: scale(.99); }
+.start-card.hi { border: 2px solid var(--accent); }
+.start-card b { display: block; font-size: 16px; }
+.start-card .sub { display: block; margin-top: 2px; font-size: 14px; line-height: 1.35; color: var(--muted); }
+.start-card .start-ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--ink); }
+.start-card.hi .start-ico { background: var(--accent); color: #fff; }
+.welcome-more { width: 100%; text-align: left; border-radius: var(--radius); border: 1px solid var(--line); background: var(--chip); box-sizing: border-box; }
+.welcome-more > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; cursor: pointer; list-style: none; font-weight: 600; }
+.welcome-more > summary::-webkit-details-marker { display: none; }
+.welcome-more > summary .sub { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+.welcome-more[open] > summary > .ico:last-child { transform: rotate(180deg); }
+.welcome-more-body { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 14px; }
+.welcome-more-body p { margin: 0; }
+.welcome-ha.found { border: 2px solid var(--accent); }
+.welcome .welcome-ha-type input { min-height: 44px; }

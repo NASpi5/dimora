@@ -1,5 +1,5 @@
 // Start from an address (Dimora): the outside of a building, from OpenStreetMap.
-// The person types an address and presses Look up. Nominatim finds it (one search per press, never
+// The person types an address and presses Find my home. Nominatim finds it (one search per press, never
 // while typing), then Overpass returns the buildings and named streets within a few tens of metres.
 // Only the building's outline, floors and roof are used; the buildings next to it tell party walls from
 // outside walls, and the street tells which side is the front. The plan is in metres from its own corner:
@@ -26,9 +26,12 @@ export async function searchAddress(q, { fetch = globalThis.fetch, lang = '' } =
   const res = await fetch(`${SOURCES.search}?${params}`, { headers: { Accept: 'application/json' } });
   if (!res.ok) throw new Error(`The address search did not answer (HTTP ${res.status}). Try again in a minute.`);
   const list = await res.json();
+  // A search often lands on a museum's or a shop's pin, which has no house number of its own (221B Baker Street is a
+  // museum): then the number is the one the result's name or the person's words start with, to find the building by.
+  const lead = (s) => /^\s*(\d+[a-z]?)\b/i.exec(s || '')?.[1] || '';
   return (Array.isArray(list) ? list : []).map((r) => ({
     label: r.display_name || '', lat: +r.lat, lon: +r.lon,
-    country: (r.address?.country_code || '').toLowerCase(), road: r.address?.road || '', number: r.address?.house_number || '',
+    country: (r.address?.country_code || '').toLowerCase(), road: r.address?.road || '', number: r.address?.house_number || lead(r.name) || lead(q),
     osm: ['way', 'relation'].includes(r.osm_type) && r.osm_id ? `${r.osm_type}/${r.osm_id}` : '',
   })).filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lon));
 }
@@ -251,10 +254,13 @@ export function numberMatches(tag, want) {
   if (!tag || !w) return false;
   return String(tag).toUpperCase().split(/[;,]/).map((s) => s.trim()).some((s) => {
     if (s === w) return true;
-    const r = /^(\d+)\s*[-–]\s*(\d+)$/.exec(s), n = /^(\d+)$/.exec(w);
-    return !!(r && n && +n[1] >= +r[1] && +n[1] <= +r[2]);
+    const r = /^(\d+)\s*[-–]\s*(\d+)$/.exec(s), n = /^(\d+)[A-Z]?$/.exec(w); // 221B is in 215-229
+    if (!r || !n || +n[1] < +r[1] || +n[1] > +r[2]) return false;
+    // A range with both ends even (or both odd) is one side of the street, as in most British streets: 218-226 is not 221.
+    return (+r[1] - +r[2]) % 2 !== 0 || (+n[1] - +r[1]) % 2 === 0;
   });
 }
+const exactNumber = (tag, want) => String(tag || '').toUpperCase().split(/[;,]/).some((s) => s.trim() === String(want || '').trim().toUpperCase());
 const sameStreet = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 
 /** The building at the place found: the one the search named; else one whose own address tags match (a search
@@ -265,7 +271,9 @@ export function pickBuilding(found, lat, lon, place = {}) {
   if (byId) return byId;
   const P = projector(lat, lon), shapes = found.buildings.map((b) => ({ b, ring: b.ring.map(P) }));
   const byAddress = shapes.filter((s) => numberMatches(s.b.tags['addr:housenumber'], place.number) && (!place.road || !s.b.tags['addr:street'] || sameStreet(s.b.tags['addr:street'], place.road)))
-    .map((s) => ({ b: s.b, d: pointIn([0, 0], s.ring) ? 0 : distToRing([0, 0], s.ring) })).sort((a, b) => a.d - b.d)[0];
+    // The building tagged with exactly this number comes before a block whose range takes it in, however near the pin that is.
+    .map((s) => ({ b: s.b, exact: exactNumber(s.b.tags['addr:housenumber'], place.number), d: pointIn([0, 0], s.ring) ? 0 : distToRing([0, 0], s.ring) }))
+    .sort((a, b) => b.exact - a.exact || a.d - b.d)[0];
   if (byAddress && byAddress.d < 60) return byAddress.b;
   const hit = shapes.filter((s) => pointIn([0, 0], s.ring)).sort((a, b) => Math.abs(area2(a.ring)) - Math.abs(area2(b.ring)))[0];
   if (hit) return hit.b;

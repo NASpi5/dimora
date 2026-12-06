@@ -82,6 +82,11 @@ export function mirrorObject(L, o) {
 }
 function lightsOf(L, o) { return L.lights.filter((l) => l.fixture === o.id); }
 
+/** Keep a wall's doors and windows on it after the wall got shorter (they slide in from the end, then narrow). */
+function fitOpenings(w) {
+  const len = wallLength(w);
+  for (const x of w.openings || []) { x.width = round(Math.max(0.1, Math.min(len, x.width))); x.offset = round(Math.max(0, Math.min(len - x.width, x.offset))); }
+}
 export class Editor {
   constructor({ view, stage, panel, ctx }) {
     Object.assign(this, { view, stage, panel, ctx });
@@ -141,8 +146,10 @@ export class Editor {
     if (panel) this.renderPanel();
     this.draw();
   }
-  undo() { if (undo()) { this.sel = null; this.refresh(); } }
-  redo() { if (redo()) { this.sel = null; this.refresh(); } }
+  // After an undo the home is a new object (the copy from before), and the level on screen may be gone (an undone "Add level"):
+  // main.js shows the same home again from its 'undo' event, so only redraw here when there is still a level to draw.
+  undo() { if (undo(this.home)) { this.sel = null; if (this.level) this.refresh(); } }
+  redo() { if (redo(this.home)) { this.sel = null; if (this.level) this.refresh(); } }
 
   select(sel) {
     this.sel = sel;
@@ -394,7 +401,7 @@ export class Editor {
         });
       } else if (d.kind === 'wallEnd' && d.pos) {
         this.change((L) => {
-          for (const w of L.walls) for (const k of ['a', 'b']) if (dist(w[k], d.orig) < 0.011) w[k] = [...d.pos];
+          for (const w of L.walls) for (const k of ['a', 'b']) if (dist(w[k], d.orig) < 0.011) { w[k] = [...d.pos]; fitOpenings(w); }
         });
       } else if (d.kind === 'light' && d.pos) {
         this.change((L) => { const l = L.lights.find((q) => q.id === item.id); l.position[0] = d.pos[0]; l.position[1] = d.pos[1]; l.room = L.rooms.find((r) => pointInPoly(d.pos, r.polygon))?.id || l.room; }, { panel: false });
@@ -564,7 +571,7 @@ export class Editor {
       const w = L.walls.find((q) => q.id === wall.id), old = [...w.b];
       const l = len ?? dist(w.a, w.b), r = ((angle ?? bearing(w.a, w.b)) * Math.PI) / 180;
       const nb = [round(w.a[0] + Math.sin(r) * l), round(w.a[1] - Math.cos(r) * l)];
-      for (const o of L.walls) for (const k of ['a', 'b']) if (dist(o[k], old) < 0.011) o[k] = [...nb];
+      for (const o of L.walls) for (const k of ['a', 'b']) if (dist(o[k], old) < 0.011) { o[k] = [...nb]; fitOpenings(o); }
     });
   }
   addOpeningAt(p, kind) {
@@ -887,8 +894,8 @@ export class Editor {
       tabs ? h('div', { class: 'edit-tabs' }, seg([['plan', 'Plan'], ['widgets', 'Widgets']], this.panelTab || 'plan', (v) => { this.panelTab = v; this.renderPanel(); })) : null,
       h('div', { class: 'panel-head' }, h('h2', {}, widgets ? 'Widget panel' : 'Design'),
         widgets ? null : h('button', { class: 'round small' + (this.tool === 'select' ? ' on' : ''), 'aria-label': 'Select', title: 'Select', 'aria-pressed': String(this.tool === 'select'), onclick: () => { this.tool = 'select'; this.wall.start = null; this.placing = null; this.area = null; this.renderPanel(); this.draw(); } }, icon('cursor')),
-        h('button', { class: 'round small', 'aria-label': 'Undo', disabled: !canUndo(), onclick: () => this.undo() }, icon('undo')),
-        h('button', { class: 'round small', 'aria-label': 'Redo', disabled: !canRedo(), onclick: () => this.redo() }, icon('redo'))),
+        h('button', { class: 'round small', 'aria-label': 'Undo', disabled: !canUndo(this.home), onclick: () => this.undo() }, icon('undo')),
+        h('button', { class: 'round small', 'aria-label': 'Redo', disabled: !canRedo(this.home), onclick: () => this.redo() }, icon('redo'))),
       widgets ? null : h('div', { class: 'toolbar' }, tools.map(([id, ic, label]) => h('button', { class: 'tool' + (this.tool === id ? ' on' : ''), 'aria-pressed': this.tool === id ? 'true' : 'false', onclick: () => { this.tool = id; this.wall.start = null; this.placing = null; this.area = null; if (id !== 'select') this.sel = null; this.renderPanel(); this.draw(); } }, icon(ic), h('span', {}, label)))),
       widgets ? this.widgetsTab() : this.toolPanel());
     this.panel.replaceChildren(body);

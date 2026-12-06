@@ -5,7 +5,7 @@
 //
 //   { id, entity, name?, icon?, size?: 'small' | 'wide' | 'large', color?, opacity?,
 //     tap?: 'toggle' | 'details', features?: { <key>: false }, subs?: [{ id, entity, name?, icon? }] }
-import { h, nodes, icon, st, toggle, stateText, iconOf, pickIcon, pickEntity, entityName, slider, throttled, seg, modal, isOn, isDimmable, brightnessPct, domainOf, setBrightness, sliding, app, toneClass, toast } from './ui.js';
+import { h, nodes, icon, st, toggle, switchTo, weatherText, stateText, iconOf, pickIcon, pickEntity, entityName, slider, throttled, seg, modal, isOn, isDimmable, brightnessPct, domainOf, setBrightness, sliding, app, toneClass, toast } from './ui.js';
 import { uid } from './catalog.js';
 import { runSteps, stepsEditor } from './steps.js';
 import { openWidget } from './widgetviews.js';
@@ -219,8 +219,8 @@ function widgetTile(c, opts) {
     el = make('weather', [
       h('div', { class: 'tile-top' }, icon(WEATHER_ICON[s?.state] || 'cloud'), h('div', { class: 'w-big' }, a.temperature != null ? `${Math.round(a.temperature)}${unit.replace(/[CF]/, '')}` : '–')),
       h('div', { class: 'tile-name' }, c.name || a.friendly_name || 'Weather'),
-      h('div', { class: 'tile-state' }, s ? s.state.replace(/-/g, ' ') : 'not found'),
-      big && s ? h('div', { class: 'tile-state' }, [a.humidity != null ? `Humidity ${a.humidity}%` : '', a.wind_speed != null ? `Wind ${Math.round(a.wind_speed)} ${a.wind_speed_unit || ''}` : ''].filter(Boolean).join(' · ')) : null]);
+      h('div', { class: 'tile-state w-cond' }, s ? weatherText(s.state) : 'Not found'),
+      big && s ? h('div', { class: 'tile-state w-facts' }, [a.humidity != null ? `Humidity ${a.humidity}%` : '', a.wind_speed != null ? `Wind ${Math.round(a.wind_speed)} ${a.wind_speed_unit || ''}` : ''].filter(Boolean).join(' · ')) : null]);
     tap = () => details(c, opts);
   } else if (c.kind === 'camera') {
     el = make('camera', [cameraImage(c.id, c.entity), h('div', { class: 'cam-none' }, icon('camera'), s ? 'No picture yet' : 'Camera not found'), h('div', { class: 'cam-name' }, label(c))]);
@@ -270,7 +270,7 @@ export function controlRow(c, opts = {}) {
       : c.entity ? h('button', { class: 'tog' + (on ? ' on' : '') + toneClass(c.entity) + (!app.conn.demo && !st(c.entity) ? ' missing' : ''), 'aria-label': label(c), 'aria-pressed': String(on), onclick: () => toggle(c.entity) }, icon(iconOf(c)))
         : h('button', { class: 'tog' + (subs.some((sb) => isOn(st(effective(sb, c)))) ? ' on' : ''), 'aria-label': label(c), onclick: () => {
           const ids = [...new Set(subs.map((sb) => effective(sb, c)))].filter(Boolean), anyOn = ids.some((i) => isOn(st(i)));
-          for (const dmn of new Set(ids.map(domainOf))) app.conn.call(dmn, anyOn ? 'turn_off' : 'turn_on', {}, ids.filter((i) => domainOf(i) === dmn));
+          for (const dmn of new Set(ids.map(domainOf))) switchTo(ids.filter((i) => domainOf(i) === dmn), !anyOn);
         } }, icon(iconOf(c))));
   const body = h('div', { class: 'ctl' }, head);
   if (!opts.editing) {
@@ -289,13 +289,14 @@ export function controlRow(c, opts = {}) {
 export function details(c, opts = {}) {
   if (app.controlPage?.(c, label(c))) return; // a theme may show the device as a full page instead (#84)
   const body = h('div', { class: 'menu' });
-  const close = modal(body);
+  let off = null;
+  const close = modal(body, { onclose: () => off?.() }); // however it closes (button, outside, Back), it stops listening
   const draw = () => body.replaceChildren(...nodes(
-    h('div', { class: 'panel-head' }, h('h2', {}, label(c)), h('button', { class: 'round small', 'aria-label': 'Close', onclick: () => { off(); close(); } }, icon('close'))),
+    h('div', { class: 'panel-head' }, h('h2', {}, label(c)), h('button', { class: 'round small', 'aria-label': 'Close', onclick: () => close() }, icon('close'))),
     h('div', { class: 'row pad' }, h('div', { class: 'row-label' }, h('div', {}, stateText(c.entity) || 'Off'), h('div', { class: 'sub' }, c.entity || 'No entity connected')),
       h('button', { class: 'tog' + (isOn(st(c.entity)) ? ' on' : ''), 'aria-label': `${label(c)} on or off`, onclick: () => toggle(c.entity) }, icon(iconOf(c)))),
     h('div', { class: 'ctl pad' }, nativeControls({ ...c, features: {} }, opts))));
-  const off = app.conn.on(() => { if (!sliding.active && body.isConnected) draw(); });
+  off = app.conn.on(() => { if (!sliding.active && body.isConnected) draw(); });
   draw();
 }
 

@@ -1,5 +1,5 @@
 // "Start from an address" (Dimora): the screens around src/osm.js. The person types an address and presses
-// Look up; nothing is sent before that, and the note above the button says what is sent and where.
+// Find my home; nothing is sent before that, and the note above the button says what is sent and where.
 import { h, nodes, icon, modal, seg, len } from './ui.js';
 import { searchAddress, buildingsNear, pickBuilding, studyBuilding, withHeights, homeFromStudy, projector, cleanRing, CREDIT } from './osm.js';
 import { fetchLidar, measureHeights, inCoverage, LIDAR_CREDIT } from './lidar.js';
@@ -125,11 +125,13 @@ export function openAddressImport({ onHome, onDraw }) {
     const input = h('input', { type: 'search', value: s.query, placeholder: 'House number, street, town', autocomplete: 'street-address', enterkeyhint: 'search', 'aria-label': 'Address',
       oninput: (e) => { s.query = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') lookUp(); } });
     const busy = s.step === 'busy';
-    box.replaceChildren(...nodes(head('Start from an address'),
-      h('p', { class: 'pad' }, 'Dimora can draw the outside of your building from OpenStreetMap, the free map anyone can edit: its shape, its floors and its roof. You then draw the rooms inside.'),
-      h('div', { class: 'addr-ask pad' }, input, h('button', { class: 'chip', disabled: busy, onclick: lookUp }, icon('search'), 'Look up')),
+    box.replaceChildren(...nodes(head('Find my home by its address'),
+      h('p', { class: 'pad' }, 'Type your address. Dimora finds your building on the map and draws its outside walls, its floors and its roof. Then you add the rooms.'),
+      h('div', { class: 'addr-ask pad' }, input, h('button', { class: 'wide primary', disabled: busy, onclick: lookUp }, icon('search'), busy ? 'Looking…' : 'Find my home')),
       s.note ? h('p', { class: 'hint pad' + (busy ? '' : ' warn'), role: 'status' }, s.note) : null,
-      h('p', { class: 'hint pad addr-privacy' }, 'When you press Look up, what you typed goes to OpenStreetMap\'s address search (nominatim.openstreetmap.org), and the spot it finds goes to the Overpass map service (overpass-api.de) to fetch the buildings around it. If the building is in England, its position (the corners of a small box around it, never the address) then goes to the Environment Agency\'s height service (environment.data.gov.uk) to measure its walls and roof. Nothing else is sent, and neither the address nor the position is kept in the home.'),
+      h('p', { class: 'hint pad' }, 'Nothing is sent until you press Find my home. Your address goes to OpenStreetMap to find the building. In England, the building\'s position (never the address) also goes to the Environment Agency to measure its height. Nothing is kept.'),
+      h('details', { class: 'pad addr-privacy-more' }, h('summary', {}, 'Exactly what is sent, and where'),
+        h('p', { class: 'hint addr-privacy' }, 'When you press Find my home, what you typed goes to OpenStreetMap\'s address search (nominatim.openstreetmap.org), and the spot it finds goes to the Overpass map service (overpass-api.de) to fetch the buildings around it. If the building is in England, its position (the corners of a small box around it, never the address) then goes to the Environment Agency\'s height service (environment.data.gov.uk) to measure its walls and roof. Nothing else is sent, and neither the address nor the position is kept in the home.')),
       credit()));
     if (!busy) setTimeout(() => input.focus(), 50);
   }

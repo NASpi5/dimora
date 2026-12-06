@@ -81,6 +81,10 @@ export const ICON_CHOICES = ['bulb', 'flame', 'fan', 'snow', 'thermo', 'blind', 
 export const icon = (name) => h('span', { class: 'ico', html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[name] || ICON.bulb}</svg>` });
 
 // ---------- entity helpers ----------
+/** Home Assistant's weather conditions in words ("partlycloudy" → "Partly cloudy"); an unknown one keeps its own name, tidied. */
+const WEATHER_WORDS = { 'clear-night': 'Clear', cloudy: 'Cloudy', exceptional: 'Unusual weather', fog: 'Fog', hail: 'Hail', lightning: 'Thunderstorms', 'lightning-rainy': 'Thunderstorms and rain',
+  partlycloudy: 'Partly cloudy', pouring: 'Heavy rain', rainy: 'Rain', snowy: 'Snow', 'snowy-rainy': 'Sleet', sunny: 'Sunny', windy: 'Windy', 'windy-variant': 'Windy and cloudy' };
+export const weatherText = (s) => WEATHER_WORDS[s] || String(s || '').replace(/[-_]/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 export const st = (id) => (id ? app.conn?.states.get(id) : undefined);
 export const entityName = (id) => st(id)?.attributes?.friendly_name || id?.split('.')[1]?.replace(/_/g, ' ') || '';
 export function iconFor(entity) {
@@ -97,10 +101,29 @@ export function iconFor(entity) {
   if (d === 'sensor' || d === 'binary_sensor') return 'thermo';
   return 'bulb';
 }
+/** The service that switches a kind of thing on or off, as [domain, service, data]: a lock is unlocked ("on") or
+ *  locked, a blind opened or closed, heating set to heat or off. Home Assistant has no turn_on for locks or blinds. */
+export function onOffService(d, on) {
+  if (d === 'script' || d === 'scene') return [d, on || d === 'scene' ? 'turn_on' : 'turn_off', {}];
+  if (d === 'lock') return ['lock', on ? 'unlock' : 'lock', {}];
+  if (d === 'cover') return ['cover', on ? 'open_cover' : 'close_cover', {}];
+  if (d === 'climate') return ['climate', 'set_hvac_mode', { hvac_mode: on ? 'heat' : 'off' }];
+  return [['light', 'switch', 'fan', 'input_boolean', 'automation', 'media_player'].includes(d) ? d : 'homeassistant', on ? 'turn_on' : 'turn_off', {}];
+}
+/** Switch one thing, or several of the same kind, on or off. */
+export function switchTo(entity, on) {
+  const ids = [].concat(entity).filter(Boolean);
+  if (!ids.length) return;
+  const d = domainOf(ids[0]);
+  if (d === 'sensor' || d === 'binary_sensor') return;
+  const [dm, service, data] = onOffService(d, on);
+  return app.conn.call(dm, service, data, Array.isArray(entity) ? ids : ids[0]);
+}
 export function toggle(entity) {
   if (!entity) return;
   const d = domainOf(entity);
   if (d === 'script' || d === 'scene') return app.conn.call(d, 'turn_on', {}, entity);
+  if (d === 'lock') return switchTo(entity, st(entity)?.state === 'locked'); // locks have no toggle
   if (d === 'sensor' || d === 'binary_sensor') return;
   if (d === 'climate') return app.conn.call('climate', 'set_hvac_mode', { hvac_mode: st(entity)?.state === 'off' ? 'heat' : 'off' }, entity);
   return app.conn.call(['light', 'switch', 'fan', 'input_boolean', 'cover', 'automation', 'media_player'].includes(d) ? d : 'homeassistant', 'toggle', {}, entity);
@@ -132,7 +155,9 @@ export function stateText(entity) {
   if (d === 'sensor') return `${s.state}${s.attributes?.unit_of_measurement ? ' ' + s.attributes.unit_of_measurement : ''}`;
   if (d === 'climate') return `${s.attributes?.current_temperature ?? '–'}° · set ${s.attributes?.temperature ?? '–'}°${s.state === 'off' ? ' · off' : ''}`;
   if (d === 'scene' || d === 'script') return 'Run';
-  if (d === 'cover') return s.state === 'open' ? 'Open' : 'Closed';
+  if (d === 'cover') return { open: 'Open', opening: 'Opening', closing: 'Closing', closed: 'Closed' }[s.state] || 'Unknown';
+  if (d === 'lock') return { locked: 'Locked', unlocked: 'Unlocked', locking: 'Locking', unlocking: 'Unlocking', jammed: 'Jammed', open: 'Open' }[s.state] || 'Unknown';
+  if (d === 'binary_sensor' && ['door', 'window', 'garage_door', 'opening'].includes(s.attributes?.device_class)) return s.state === 'on' ? 'Open' : 'Closed';
   const b = brightnessPct(s);
   return isOn(s) ? (d === 'light' && b < 100 ? `On · ${b}%` : 'On') : 'Off';
 }

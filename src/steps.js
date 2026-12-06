@@ -6,7 +6,7 @@
 //           { id, type: 'set',  entity?, what: brightness | speed | position | volume | temperature, value },
 //           { id, type: 'wait', seconds }]
 // A step without an entity uses the item's own.
-import { h, nodes, icon, seg, modal, st, entityName, pickEntity, domainOf, app, toast } from './ui.js';
+import { h, nodes, icon, seg, modal, st, entityName, pickEntity, domainOf, app, toast, toggle, switchTo } from './ui.js';
 import { uid } from './catalog.js';
 import { applySwipe, naturalSwipe } from './gestures.js';
 import { copyText, scriptFor } from './alerts.js';
@@ -31,9 +31,8 @@ function doStep(s, main) {
     if (s.what === 'temperature') return app.conn.call('climate', 'set_temperature', { temperature: +s.value }, e);
     return applySwipe(e, s.what, Math.max(0, Math.min(100, +s.value)));
   }
-  const d = domainOf(e), known = ['light', 'switch', 'fan', 'input_boolean', 'cover', 'media_player', 'script', 'scene', 'automation', 'climate'].includes(d);
-  const service = d === 'scene' || d === 'script' ? (s.action === 'off' && d === 'script' ? 'turn_off' : 'turn_on') : { on: 'turn_on', off: 'turn_off', toggle: 'toggle' }[s.action] || 'toggle';
-  return app.conn.call(known ? d : 'homeassistant', service, {}, e);
+  if (s.action === 'on' || s.action === 'off' || domainOf(e) === 'scene' || domainOf(e) === 'script') return switchTo(e, s.action !== 'off');
+  return toggle(e);
 }
 
 const running = new Map(); // key (the item) → { stop }

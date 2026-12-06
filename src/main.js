@@ -10,8 +10,8 @@ import { NidoramaScene, STYLES } from './scene.js';
 import { HAConnection } from './ha.js';
 import { Hub } from './hub.js';
 import { HomeyConnection } from './homey.js';
-import { lib, device, saveDevice, initStore, onLibraryChange, newHome, sampleHome, terraceHome, addHome, importHome, exportHome, deleteHome, getHome, homeEntities, mutate, syncWithHA, syncHousehold, newLevel, saveNow, sampleFile, readHomeText } from './store.js';
-import { app, h, nodes, icon, iconOf, pickFile, st, toggle, setBrightness, stateText, toggleBtn, slider, sliding, throttled, row, menuItem, seg, modal, isOn, brightnessPct, isDimmable, domainOf, toneClass, toast } from './ui.js';
+import { lib, device, saveDevice, initStore, onLibraryChange, newHome, sampleHome, terraceHome, addHome, importHome, homeInFile, exportHome, deleteHome, getHome, homeEntities, mutate, syncWithHA, syncHousehold, newLevel, saveNow, sampleFile, readHomeText } from './store.js';
+import { app, h, nodes, icon, iconOf, pickFile, st, toggle, switchTo, setBrightness, stateText, toggleBtn, slider, sliding, throttled, row, menuItem, seg, modal, isOn, brightnessPct, isDimmable, domainOf, toneClass, toast } from './ui.js';
 import { runSteps } from './steps.js';
 import { startAlerts, alertsSettings } from './alerts.js';
 import { openSketchGuide } from './sketchguide.js';
@@ -178,7 +178,9 @@ app.cameraUrl = (entity) => {
   return pic ? `${ha.url.replace(/\/$/, '')}${pic}${pic.includes('?') ? '&' : '?'}t=${Date.now()}` : '';
 };
 /** Ask Home Assistant something that answers back (a forecast, a calendar's events). */
-app.units = device.units === 'imperial' ? 'imperial' : 'metric'; // #123
+/** Feet and inches where people use them (the US, Liberia, Myanmar), metres elsewhere: a first guess until the person chooses. */
+const guessUnits = () => (/-(US|LR|MM)\b/i.test(navigator.language || '') ? 'imperial' : 'metric');
+app.units = device.units === 'imperial' || device.units === 'metric' ? device.units : guessUnits(); // #123
 function setUnits(u) { device.units = u; app.units = u; saveDevice(); if (editor.active) { editor.renderPanel(); editor.draw(); } }
 app.haUrl = () => hub.ha?.url || '';
 app.ask = (msg) => (hub.ha ? hub.ha.request(msg) : Promise.reject(new Error('not connected')));
@@ -266,7 +268,7 @@ function syncFromStates() {
     if (L && view.level === L) {
       let changed = false;
       for (const rec of view.lights.values()) {
-        const l = rec.def, s = st(effectiveEntity(l)), on = isOn(s), lvl = on ? (brightnessPct(s) || 100) / 100 : 0;
+        const l = rec.def, s = st(effectiveEntity(l)), on = isOn(s), lvl = on ? brightnessPct(s) / 100 : 0;
         if (rec && (rec.on !== on || rec.level !== lvl)) { view.setLight(l.id, on, lvl, true); changed = true; }
       }
       if (changed) { view._assignLights(); view.requestRender(); }
@@ -468,11 +470,29 @@ function positionLabels() {
     d.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
     d.el.classList.toggle('hidden', (!!view.isolated && d.room !== view.isolated) || !view.shows(d.x, d.y));
   }
-  for (const { b, el } of planBtnEls) { const [x, y] = view.project(b.at[0], b.at[1], 0.02); el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`; el.classList.toggle('hidden', !view.shows(b.at[0], b.at[1])); }
+  // Buttons on the plan stay whole on the screen, and a room's name never sits under a button or another name:
+  // it moves down just below what covers it (a phone in portrait is narrow, and a terrace's rooms are small).
+  const W = planBtns.clientWidth || innerWidth, taken = [];
+  const hit = (a) => taken.find((b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1);
+  const box = (x, y, w, hh) => ({ x0: x - w / 2, x1: x + w / 2, y0: y - hh / 2, y1: y + hh / 2 });
+  for (const { b, el } of planBtnEls) {
+    let [x, y] = view.project(b.at[0], b.at[1], 0.02);
+    const hidden = !view.shows(b.at[0], b.at[1]);
+    el.classList.toggle('hidden', hidden);
+    const w = hidden ? 0 : el.offsetWidth;
+    if (w) { x = Math.min(Math.max(x, w / 2 + 6), W - w / 2 - 6); taken.push(box(x, y, w, el.offsetHeight)); }
+    el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+  }
   for (const { r, el } of labelEls) {
-    el.classList.toggle('hidden', !!view.isolated && r.id !== view.isolated);
+    const hidden = !!view.isolated && r.id !== view.isolated;
+    el.classList.toggle('hidden', hidden);
     const at = r.labelAt || r.polygon[0];
-    const [x, y] = view.project(at[0], at[1], 0.02);
+    let [x, y] = view.project(at[0], at[1], 0.02);
+    if (!hidden && labels.offsetParent && !labels.classList.contains('hidden')) {
+      if (!el._w) { el._w = el.offsetWidth; el._h = el.offsetHeight; } // a name's size does not change once drawn
+      for (let i = 0, o; el._w && i < 4 && (o = hit(box(x, y, el._w, el._h))); i++) y = o.y1 + el._h / 2 + 2;
+      if (el._w) taken.push(box(x, y, el._w, el._h));
+    }
     el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
     el.classList.toggle('sel', r.id === selectedRoom);
   }
@@ -739,8 +759,7 @@ function runAction(entity, action, thing, g) {
   if (!entity || action === 'none') return;
   if (action === 'details') { openSheet = { thing: { object: { id: '_g', name: thingName(thing), entity } } }; renderSheet(); return; }
   if (action === 'toggle') return toggle(entity);
-  const d = domainOf(entity);
-  app.conn.call(['light', 'switch', 'fan', 'input_boolean', 'cover', 'media_player'].includes(d) ? d : 'homeassistant', action === 'on' ? 'turn_on' : 'turn_off', {}, entity);
+  switchTo(entity, action === 'on');
 }
 let lastTap = { key: null, at: 0 };
 function onTap({ thing, room }) {
@@ -796,7 +815,7 @@ function overviewPanel() {
   const rooms = order.filter((r) => !(list.hidden || []).includes(r.id)).map((r) => {
     const ents = [...new Set(roomControlsOf(L, r.id).flatMap((x) => [x.entity, ...(x.subs || []).map((sb) => sb.entity)]).filter(Boolean))];
     const onCount = ents.filter((e) => ['light', 'switch'].includes(domainOf(e)) && isOn(st(e))).length;
-    const temp = ents.map((e) => st(e)).find((x) => x && (x.attributes?.current_temperature != null || x.attributes?.unit_of_measurement === '°C'));
+    const temp = ents.map((e) => st(e)).find((x) => x && (x.attributes?.current_temperature != null || ['°C', '°F'].includes(x.attributes?.unit_of_measurement) || x.attributes?.device_class === 'temperature'));
     const info = list.show === 'none' ? '' : list.show === 'temperature' && temp ? `${temp.attributes.current_temperature ?? temp.state}°` : onCount ? `${onCount} on` : '';
     return h('button', { class: 'room-row', onclick: () => selectRoom(r.id) },
       h('span', { class: 'lamp-dot' + (onCount ? ' on' : '') }), h('span', { class: 'grow' }, r.name), h('span', { class: 'sub' }, info), icon('chevron'));
@@ -859,43 +878,71 @@ function lookForHA() {
     .finally(() => { if (!cur) renderWelcome(); });
 }
 const joinHA = (url) => { device.haUrl = url.trim().replace(/\/+$/, ''); saveDevice(); haSignIn(device.haUrl); };
+/** Home Assistant on the welcome screen, in plain words. Found on this network: one big button at the top.
+ *  Otherwise a folded "Connect your smart home" at the bottom, with the address field inside. */
 function welcomeHA() {
-  if (window.__NIDORAMA_ADDON__) return null; // opened inside Home Assistant: already connected
+  if (window.__NIDORAMA_ADDON__) return { top: null, bottom: null }; // opened inside Home Assistant: already connected
   const ha = hub.ha;
   if (ha?.status === 'connected') {
-    return h('div', { class: 'welcome-ha ok' }, icon('ha'),
-      h('div', {}, h('b', {}, 'Connected to Home Assistant.'),
-        remote.info ? h('p', { class: 'hint' }, 'No homes have been set up in this household yet. Create one below, and the other phones and tablets in the house will find it.')
-          : h('p', { class: 'hint' }, 'The Dimora add-on was not found, so homes set up on other devices cannot be shared here. ', h('button', { class: 'linkish', onclick: addonGuide }, 'How to add the add-on'))));
+    return { bottom: null, top: h('div', { class: 'welcome-ha ok' }, icon('ha'),
+      h('div', {}, h('b', {}, 'Your smart home is connected.'),
+        remote.info ? h('p', { class: 'hint' }, 'Nobody in your household has made a home here yet. Make one below, and the other phones and tablets in the house will find it.')
+          : h('p', { class: 'hint' }, 'Homes made on your other phones and tablets can only be shared once the Dimora add-on is installed in Home Assistant. ', h('button', { class: 'linkish', onclick: addonGuide }, 'How to install it')))) };
   }
   if (haFind.state === 'idle') lookForHA();
-  const typed = h('input', { type: 'url', placeholder: 'http://homeassistant.local:8123', value: device.haUrl || '', autocomplete: 'off', 'aria-label': 'Home Assistant address' });
-  return h('div', { class: 'welcome-ha' },
-    h('h2', {}, icon('ha'), 'Already using Dimora at home?'),
-    h('p', { class: 'hint' }, 'Sign in to your Home Assistant and the homes already set up in your household appear here.'),
-    ha && ha.status !== 'connected' ? h('p', { class: 'hint bad' }, `Home Assistant: ${ha.status}${ha.error ? ' — ' + ha.error : ''}`) : null,
-    haFind.state === 'looking' ? h('p', { class: 'hint' }, 'Looking for Home Assistant on this network…') : null,
-    ...haFind.found.map((f) => h('button', { class: 'wide primary', onclick: () => joinHA(f.url) }, icon('ha'), h('span', { class: 'grow' }, `Sign in to ${f.name}`, h('span', { class: 'sub' }, f.url)))),
-    haFind.state === 'done' && !haFind.found.length ? h('p', { class: 'hint' }, 'No Home Assistant found on this network. Type its address, as you would in a browser at home:') : null,
-    h('div', { class: 'welcome-ha-type' }, typed, h('button', { class: 'chip', onclick: () => { const u = typed.value.trim(); if (!/^https?:\/\//.test(u)) return alert('Type the whole address, starting with http:// (for example http://homeassistant.local:8123).'); joinHA(u); } }, 'Sign in')),
-    haFind.state === 'done' ? h('button', { class: 'linkish', onclick: () => { lookForHA(); renderWelcome(); } }, 'Look again') : null);
+  const top = haFind.found.length ? h('div', { class: 'welcome-ha found' },
+    h('h2', {}, icon('ha'), 'We found your smart home'),
+    h('p', { class: 'hint' }, 'Connect to it to see the homes your household already made, and to control your lights and heating.'),
+    ...haFind.found.map((f) => h('button', { class: 'wide primary', onclick: () => joinHA(f.url) }, icon('ha'), h('span', { class: 'grow' }, `Connect to ${f.name}`, h('span', { class: 'sub' }, f.url))))) : null;
+  const was = pageHost.querySelector('.welcome-ha-type input')?.value; // a redraw (the search finishing) keeps what was typed
+  const typed = h('input', { type: 'url', inputmode: 'url', placeholder: 'http://homeassistant.local:8123', value: was ?? device.haUrl ?? '', autocomplete: 'off', 'aria-label': 'Home Assistant address' });
+  const signIn = () => {
+    let u = typed.value.trim();
+    if (!u) return typed.focus();
+    if (!/^https?:\/\//i.test(u)) u = `http://${u}`; // people type "homeassistant.local:8123"; a browser would accept that too
+    joinHA(u);
+  };
+  typed.addEventListener('keydown', (e) => { if (e.key === 'Enter') signIn(); });
+  const bottom = h('details', { class: 'welcome-more welcome-ha-more', 'data-k': 'ha', open: !!(ha && ha.status !== 'connected') || welcomeOpen().has('ha') },
+    h('summary', {}, icon('ha'), h('span', { class: 'grow' }, 'Connect your smart home', h('span', { class: 'sub' }, 'Optional: only if you use Home Assistant')), icon('down')),
+    h('div', { class: 'welcome-more-body' },
+      h('p', { class: 'hint' }, 'Home Assistant is the app that runs smart lights, heating and blinds. If you have it at home, connect it and Dimora can switch things on and off from the model. You can do this later too.'),
+      ha && ha.status !== 'connected' ? h('p', { class: 'hint bad' }, `Could not connect: ${ha.status}${ha.error ? ' — ' + ha.error : ''}`) : null,
+      haFind.state === 'looking' ? h('p', { class: 'hint' }, 'Looking for it on your Wi-Fi…') : null,
+      haFind.state === 'done' ? h('p', { class: 'hint' }, 'It was not found on your Wi-Fi by itself. Type the address you use to open it in a browser at home:') : null,
+      h('div', { class: 'welcome-ha-type' }, typed, h('button', { class: 'chip', onclick: signIn }, 'Connect')),
+      haFind.state === 'done' ? h('button', { class: 'linkish', onclick: () => { lookForHA(); renderWelcome(); } }, 'Look again') : null));
+  return { top, bottom };
 }
+/** The welcome screen's folded sections that are open now, so a redraw leaves them open. */
+const welcomeOpen = () => new Set([...pageHost.querySelectorAll('.welcome details[open][data-k]')].map((d) => d.dataset.k));
+/** One big choice on the welcome screen: an icon, what it does, and a line saying what happens next. */
+const startCard = (ic, title, text, onclick, hi = false) =>
+  h('button', { class: 'start-card' + (hi ? ' hi' : ''), onclick }, h('span', { class: 'start-ico' }, icon(ic)),
+    h('span', { class: 'grow' }, h('b', {}, title), h('span', { class: 'sub' }, text)), icon('chevron'));
+const openExample = (make) => { const hm = make(); ensureDemoEntities(); show({ homeId: hm.id, kind: 'level', id: hm.levels[0].id }); };
 function renderWelcome() {
   panel.replaceChildren();
   applyPanel();
+  const ha = welcomeHA(); // reads the screen as it is (what was typed, what was open) before it is replaced
   pageHost.replaceChildren(h('div', { class: 'welcome' },
-    h('img', { src: 'icon.svg', alt: '', width: 72, height: 72 }),
-    h('h1', {}, 'Dimora'),
-    h('p', {}, 'Look down into a model of your home and tap the things in it. Draw your own plan, or load a home file.'),
-    welcomeHA(),
-    h('div', { class: 'row units-row' }, h('div', { class: 'row-label' }, 'Units'),
-      seg([['metric', 'Metric'], ['imperial', 'Imperial']], app.units, (v) => { setUnits(v); renderWelcome(); })),
-    h('button', { class: 'wide primary', onclick: createHome }, icon('plus'), 'Create a home'),
-    h('button', { class: 'wide', onclick: addressImport }, icon('compass'), 'Start from an address'),
-    h('button', { class: 'wide', onclick: () => sketchGuide() }, icon('edit'), 'Make a plan from a paper sketch'),
-    h('button', { class: 'wide', onclick: () => fileInput.click() }, icon('file'), 'Import a home file, or restore a backup'),
-    h('button', { class: 'wide ghost', onclick: () => { const hm = sampleHome(); ensureDemoEntities(); show({ homeId: hm.id, kind: 'level', id: hm.levels[0].id }); } }, icon('star'), 'Try the sample home'),
-    h('button', { class: 'wide ghost', onclick: () => { const hm = terraceHome(); ensureDemoEntities(); show({ homeId: hm.id, kind: 'level', id: hm.levels[0].id }); } }, icon('home'), 'Try a London terrace')));
+    h('img', { src: 'icon.svg', alt: '', width: 64, height: 64 }),
+    h('h1', {}, 'Welcome to Dimora'),
+    h('p', {}, 'See your home as a 3D model, and tap the lamps, heating and blinds in it to control them.'),
+    ha.top,
+    h('h2', { class: 'welcome-step' }, 'How would you like to start?'),
+    startCard('compass', 'Find my home by its address', 'We draw the outside of your building from the map. Then you add the rooms.', addressImport, true),
+    startCard('edit', 'Draw my home myself', 'Start with an empty plan and draw the walls with your finger.', createHome),
+    startCard('star', 'Just look around first', 'Open an example home to try things out. You can make your own later.', () => openExample(sampleHome)),
+    h('details', { class: 'welcome-more', 'data-k': 'more', open: welcomeOpen().has('more') },
+      h('summary', {}, h('span', { class: 'grow' }, 'More ways to start'), icon('down')),
+      h('div', { class: 'welcome-more-body' },
+        h('button', { class: 'wide', onclick: () => sketchGuide() }, icon('edit'), 'Turn a paper sketch into a plan'),
+        h('button', { class: 'wide', onclick: () => openFile() }, icon('file'), 'Open a home file, or restore a backup'),
+        h('button', { class: 'wide', onclick: () => openExample(terraceHome) }, icon('home'), 'Look at a London terrace'),
+        h('div', { class: 'row units-row' }, h('div', { class: 'row-label' }, 'Measure in'),
+          seg([['metric', 'Metres'], ['imperial', 'Feet']], app.units, (v) => { setUnits(v); renderWelcome(); })))),
+    ha.bottom));
 }
 /** Where parts of a home came from (`sources`, such as OpenStreetMap for a home started from an address), for Data sources. */
 function sourcesText(hm) {
@@ -921,18 +968,23 @@ function addPlansFromText(hm, text, name) {
   return added[0];
 }
 let planInto = null; // { hm, name }: the next file chosen becomes a plan in that home, not a home of its own
+/** Open the file picker. `into` = { hm, name } makes the file a plan in that home; every other button clears it, so a
+ *  picker cancelled from the sketch guide cannot turn a later "Open a home file" into plans of that home. */
+function openFile(into = null) { planInto = into; fileInput.click(); }
 /** The "plan from a sketch" guide (#82), wired to this app's saving and importing. `into` = { hm, name } adds the plan to that home. */
 function sketchGuide(into = null) {
   const open = (homeId, id) => { editMode = true; show({ homeId, kind: 'level', id }); applyEditChrome(); };
   openSketchGuide({
     saveSample: () => saveText('sample-cottage.nidorama.json', sampleFile()),
-    pickFile: () => { planInto = into; fileInput.click(); },
+    pickFile: () => openFile(into),
     canListDevices: () => !!hub.ha,
     saveDevices: async () => saveText('my-devices.json', JSON.stringify(await deviceList(), null, 1)),
     importText: async (text) => {
       try {
-        if (into) { const lv = addPlansFromText(into.hm, text, into.name); open(into.hm.id, lv.id); }
-        else { const hm = await importHome(text); ensureDemoEntities(); open(hm.id, hm.levels[0].id); }
+        const hm = into && getHome(into.hm.id);
+        if (into && !hm) return 'That home is no longer on this device.';
+        if (hm) { const lv = addPlansFromText(hm, text, into.name); open(hm.id, lv.id); }
+        else { const hm = await importHomeAsking(text); ensureDemoEntities(); open(hm.id, hm.levels[0].id); }
         return '';
       } catch (e) { return e.message; }
     },
@@ -960,10 +1012,10 @@ function startOwnHome() {
     h('div', { class: 'panel-head' }, h('h2', {}, 'Start my own home'), h('button', { class: 'round small', 'aria-label': 'Close', onclick: () => close() }, icon('close'))),
     h('p', { class: 'hint pad' }, 'The sample stays here until you delete it, so you can come back to it.'),
     h('div', { class: 'stack pad' },
-      h('button', { class: 'wide primary', onclick: () => { close(); createHome(); } }, icon('plus'), 'Draw it myself'),
-      h('button', { class: 'wide', onclick: () => { close(); addressImport(); } }, icon('compass'), 'Start from an address'),
-      h('button', { class: 'wide', onclick: () => { close(); sketchGuide(); } }, icon('edit'), 'Make a plan from a paper sketch'),
-      h('button', { class: 'wide', onclick: () => { close(); fileInput.click(); } }, icon('file'), 'Import a home file'))));
+      startCard('compass', 'Find my home by its address', 'We draw the outside of your building from the map. Then you add the rooms.', () => { close(); addressImport(); }, true),
+      startCard('edit', 'Draw my home myself', 'Start with an empty plan and draw the walls with your finger.', () => { close(); createHome(); }),
+      h('button', { class: 'wide', onclick: () => { close(); sketchGuide(); } }, icon('edit'), 'Turn a paper sketch into a plan'),
+      h('button', { class: 'wide', onclick: () => { close(); openFile(); } }, icon('file'), 'Open a home file'))));
 }
 function createHome() {
   const name = prompt('Name of the home', 'My home');
@@ -972,6 +1024,13 @@ function createHome() {
   editMode = true;
   show({ homeId: hm.id, kind: 'level', id: hm.levels[0].id });
   applyEditChrome();
+}
+/** Import a home file. If that home is already here (an older export of it, say), ask before replacing it: by default
+ *  both are kept, so a file can never silently throw away what was changed since it was saved. */
+function importHomeAsking(text) {
+  const there = homeInFile(text);
+  const replace = there && confirm(`"${there.name}" is already on this device.\n\nOK: replace it with the one in the file (changes made since the file was saved are lost).\nCancel: keep both.`);
+  return importHome(text, { copy: !!there && !replace });
 }
 fileInput.addEventListener('change', async () => {
   const file = fileInput.files?.[0];
@@ -982,10 +1041,11 @@ fileInput.addEventListener('change', async () => {
     let data = null;
     try { data = upgradeFile(JSON.parse(text)); } catch {}
     if (data && !data.schema && Array.isArray(data.homes) && data.device) data.schema = 'nidorama.backup/1'; // a backup that lost its label
-    const into = planInto; planInto = null;
+    const target = planInto && getHome(planInto.hm.id), into = target ? { ...planInto, hm: target } : null; // the home as it is now, not as it was
+    planInto = null;
     if (into && data?.schema !== 'nidorama.backup/1') { const lv = addPlansFromText(into.hm, text, into.name); editMode = true; show({ homeId: into.hm.id, kind: 'level', id: lv.id }); applyEditChrome(); return; }
     if (data?.schema === 'nidorama.backup/1') return void (confirm(`Restore this backup (${(data.homes || []).length} home${(data.homes || []).length === 1 ? '' : 's'} and this device's settings)?`) && (await restoreBackup(data)));
-    const hm = await importHome(text);
+    const hm = await importHomeAsking(text);
     ensureDemoEntities();
     show({ homeId: hm.id, kind: 'level', id: hm.levels[0].id });
   } catch (e) { alert(`Could not import "${file.name}".\n${e.message}`); }
@@ -1264,7 +1324,7 @@ function placesSheet() {
               if (kind === 'level' && hm.levels.length === 1) return alert('A home needs at least one floor plan, so the last one cannot be deleted. Delete the whole home instead, or add another floor plan first.');
               if (!confirm(`Delete the dashboard "${d.name}"?${kind === 'level' ? ' Everything drawn on this floor plan goes with it.' : ''}`)) return;
               const wasHere = cur?.id === d.id;
-              ed(() => list.splice(list.indexOf(d), 1));
+              ed(() => { const i = list.indexOf(d); if (i >= 0) list.splice(i, 1); }); // never the last one by mistake
               if (wasHere) { show(firstView()); openSheet = 'places'; renderSheet(); }
             })))));
         };
@@ -1294,7 +1354,7 @@ function placesSheet() {
   }
   if (editMode) items.push(h('div', { class: 'btns pad' },
     h('button', { class: 'wide', onclick: () => { closeSheet(); createHome(); } }, icon('plus'), 'New home'),
-    h('button', { class: 'wide', onclick: () => { closeSheet(); fileInput.click(); } }, icon('file'), 'Import file')),
+    h('button', { class: 'wide', onclick: () => { closeSheet(); openFile(); } }, icon('file'), 'Import file')),
     h('div', { class: 'btns pad' }, h('button', { class: 'wide ghost', onclick: () => { closeSheet(); addressImport(); } }, icon('compass'), 'New home from an address')));
   return h('div', { class: 'menu' + (editMode ? ' editing-menu' : '') }, h('div', { class: 'menu-head places-head' }, h('span', { class: 'grow' }, editMode ? 'Edit homes and dashboards' : 'Homes and dashboards')), items);
 }
@@ -2233,7 +2293,7 @@ async function restoreBackup(data) {
   location.reload();
 }
 /** Choose a backup file to restore (also offered on the first screen). */
-const pickBackup = () => { closeSheet(); fileInput.click(); };
+const pickBackup = () => { closeSheet(); openFile(); };
 /**
  * Go back to the newest build of an earlier stage. Android will not put an older build over a
  * newer one, so this is: save a backup, keep the older build in Downloads, remove the app,
@@ -2787,7 +2847,11 @@ new ResizeObserver(() => view.resize()).observe(stage);
 onLibraryChange((why) => {
   if (why !== 'sync' && why !== 'undo') return;
   if (!cur && why === 'sync' && firstView()) { show(firstView()); return toast('Found the homes already set up in your household.'); }
-  if (!valid(cur)) return show(firstView());
+  if (!valid(cur)) { // what was on screen is gone (an undone "Add level", or deleted elsewhere): stay in the same home if it is still here
+    const hm = cur && getHome(cur.homeId);
+    const same = hm && (editor.active && hm.levels[0] ? { homeId: hm.id, kind: 'level', id: hm.levels[0].id } : firstViewOf(hm));
+    return show(same && valid(same) ? same : firstView());
+  }
   if (why === 'sync' && !editor.active) show(cur);
 });
 
@@ -2798,7 +2862,7 @@ async function boot() {
     if (r.ok) { const cfg = await r.json(); if (cfg.addon) window.__NIDORAMA_ADDON__ = cfg; }
   } catch {}
   await initStore();
-  app.units = device.units === 'imperial' ? 'imperial' : 'metric';
+  app.units = device.units === 'imperial' || device.units === 'metric' ? device.units : guessUnits();
   await finishHaSignIn();
   connect();
   const start = valid(device.start) ? device.start : valid(device.last) ? device.last : firstView();

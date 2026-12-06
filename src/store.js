@@ -91,6 +91,12 @@ function stripNotes(x) {
 }
 /** Furniture may be written short ({ kind, at: [x, y], rotation, name, entity }): its shape comes from the catalogue. */
 function fullObject(L, o, models = []) {
+  if (o?.parts?.length && !o.bounds?.min) { // written by hand or by a chat assistant: its box is the box around its parts
+    const ok = o.parts.filter((p) => p?.min?.length === 3 && p?.max?.length === 3);
+    if (!ok.length) return null;
+    const lo = (i) => Math.min(...ok.map((p) => Math.min(p.min[i], p.max[i]))), hi = (i) => Math.max(...ok.map((p) => Math.max(p.min[i], p.max[i])));
+    return { ...o, parts: ok, bounds: { min: [lo(0), lo(1), lo(2)], max: [hi(0), hi(1), hi(2)] } };
+  }
   if (!o || o.parts?.length) return o;
   const mine = models.find((m) => m.id === o.kind); // a model of this home's (made in the model maker) may be named too
   const item = CATALOG.find((c) => c.id === o.kind) || (mine && modelToItem(mine)), at = o.at || (o.bounds ? [(o.bounds.min[0] + o.bounds.max[0]) / 2, (o.bounds.min[1] + o.bounds.max[1]) / 2] : null);
@@ -160,9 +166,12 @@ export function readHomeText(text) {
   }
   return normalizeHome(data);
 }
-/** Add a home from file text. A home with the same id is replaced. Returns the home. */
-export async function importHome(text) {
+/** The home already on this device that a home file would replace (the same id), or null. */
+export const homeInFile = (text) => { try { return getHome(readHomeText(text).id) || null; } catch { return null; } };
+/** Add a home from file text. A home with the same id is replaced, unless `copy` gives it an id of its own. Returns the home. */
+export async function importHome(text, { copy = false } = {}) {
   const home = readHomeText(text);
+  if (copy && getHome(home.id)) { home.id = uid('home'); home.name = `${home.name} (copy)`; }
   for (const [id, dataURL] of Object.entries(home.photos || {})) await putBlob(`photo/${id}`, await dataURLToBlob(dataURL)).catch(() => {});
   delete home.photos;
   const i = lib.homes.findIndex((h) => h.id === home.id);
@@ -235,12 +244,14 @@ function pushHousehold() {
   clearTimeout(pushTimer);
   if (!remote.base) return;
   pushTimer = setTimeout(async () => {
+    let failed = false;
     for (const home of lib.homes) {
       if (pushed.get(home.id) === home.updatedAt) continue;
       pushed.set(home.id, home.updatedAt);
-      await putJSON('homes', `${home.id}.json`, sharedCopy(home));
+      if (!(await putJSON('homes', `${home.id}.json`, sharedCopy(home)))) { pushed.delete(home.id); failed = true; } // not written: try again
     }
-    if (Object.keys(lib.deleted).length) await putJSON('homes', '_deleted.json', lib.deleted);
+    if (Object.keys(lib.deleted).length && !(await putJSON('homes', '_deleted.json', lib.deleted))) failed = true;
+    if (failed) pushTimer = setTimeout(pushHousehold, 30000); // the add-on was out of reach: the household gets it when it is back
   }, 800);
 }
 /** Bring in what others in the household changed, and hand over what this device changed. Resolves true if anything arrived. */
@@ -276,34 +287,45 @@ export async function syncHousehold() {
 }
 
 // ---------- undo ----------
-const undoStack = [], redoStack = [];
+// Each home has its own undo and redo, so Undo in one home never brings back an old copy of another. The
+// history belongs to one copy of the home: once sync or an import replaces that copy, it starts again, so an
+// Undo can never put back what someone else in the household has since changed.
+const history = new Map(); // home id → { of: the home object it belongs to, undo: [], redo: [] }
+function historyOf(home) {
+  let s = history.get(home.id);
+  if (!s || s.of !== home) history.set(home.id, (s = { of: home, undo: [], redo: [] }));
+  return s;
+}
 /** Change a home through this so it is saved, synced and undoable. */
 export function mutate(home, fn, { undoable = true } = {}) {
   if (undoable) {
-    undoStack.push(JSON.stringify(home));
-    if (undoStack.length > 60) undoStack.shift();
-    redoStack.length = 0;
+    const s = historyOf(home);
+    s.undo.push(JSON.stringify(home));
+    if (s.undo.length > 60) s.undo.shift();
+    s.redo.length = 0;
   }
   fn(home);
   home.updatedAt = Date.now();
   saveLibrary('edit');
 }
-function swap(from, to) {
-  const snap = from.pop();
-  if (!snap) return null;
-  const home = JSON.parse(snap);
-  const i = lib.homes.findIndex((h) => h.id === home.id);
+function swap(home, from, to) {
+  const i = home ? lib.homes.indexOf(home) : -1;
   if (i < 0) return null;
-  to.push(JSON.stringify(lib.homes[i]));
-  home.updatedAt = Date.now();
-  lib.homes[i] = home;
+  const s = historyOf(home), snap = s[from].pop();
+  if (!snap) return null;
+  const back = JSON.parse(snap);
+  s[to].push(JSON.stringify(home));
+  back.updatedAt = Date.now();
+  lib.homes[i] = back;
+  s.of = back;
   saveLibrary('undo');
-  return home;
+  return back;
 }
-export const undo = () => swap(undoStack, redoStack);
-export const redo = () => swap(redoStack, undoStack);
-export const canUndo = () => undoStack.length > 0;
-export const canRedo = () => redoStack.length > 0;
+/** Undo or redo the last change to this home. Returns the home as it now is, or null. */
+export const undo = (home) => swap(home, 'undo', 'redo');
+export const redo = (home) => swap(home, 'redo', 'undo');
+export const canUndo = (home) => !!home && lib.homes.includes(home) && historyOf(home).undo.length > 0;
+export const canRedo = (home) => !!home && lib.homes.includes(home) && historyOf(home).redo.length > 0;
 
 // ---------- sync through Home Assistant ----------
 /** Merge with the copy kept in Home Assistant (newest version of each home wins), then keep it updated. */

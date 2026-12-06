@@ -4,7 +4,7 @@
 // always running and it keeps everything in one place. So this is deliberately the second
 // choice: a simple alert made here fires only while the app is running on this device, and every
 // alert can be handed over to Home Assistant, as YAML to paste or created there directly.
-import { h, nodes, icon, seg, modal, st, app, pickEntity, entityName, domainOf, toast } from './ui.js';
+import { h, nodes, icon, seg, modal, st, app, pickEntity, entityName, domainOf, toast, onOffService } from './ui.js';
 import { device, saveDevice } from './store.js';
 import { uid } from './catalog.js';
 import * as native from './native.js';
@@ -185,8 +185,9 @@ export function scriptFor(steps, main, name = 'Steps from Dimora') {
       lines.push(`  - service: ${service}`, '    target:', `      entity_id: ${e}`, '    data:', `      ${key}: ${value}`);
     } else {
       const known = ['light', 'switch', 'fan', 'input_boolean', 'cover', 'media_player', 'script', 'scene', 'automation', 'climate'].includes(d);
-      const act = d === 'scene' ? 'turn_on' : { on: 'turn_on', off: 'turn_off', toggle: 'toggle' }[s.action] || 'toggle';
-      lines.push(`  - service: ${known ? d : 'homeassistant'}.${act}`, '    target:', `      entity_id: ${e}`);
+      const [dm, act, data] = s.action === 'on' || s.action === 'off' || d === 'scene' || d === 'script' ? onOffService(d, s.action !== 'off')
+        : d === 'lock' ? ['lock', 'lock', {}] : [known ? d : 'homeassistant', 'toggle', {}]; // there is no lock.toggle: a written-out toggle locks, the safe way
+      lines.push(`  - service: ${dm}.${act}`, '    target:', `      entity_id: ${e}`, ...Object.entries(data).flatMap(([k, v], i) => [...(i ? [] : ['    data:']), `      ${k}: ${v}`]));
     }
   }
   lines.push('mode: single');

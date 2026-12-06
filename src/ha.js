@@ -12,7 +12,7 @@ export function isOn(st) {
 export function brightnessPct(st) {
   if (!st || st.state !== 'on') return 0;
   const b = st.attributes?.brightness;
-  return b == null ? 100 : Math.round((b / 255) * 100);
+  return b == null ? 100 : Math.max(1, Math.round((b / 255) * 100)); // on at the lowest setting is 1%, never 0
 }
 
 export function isDimmable(st) {
@@ -109,7 +109,9 @@ export class HAConnection extends Emitter {
     if (!a) return this.token;
     if (a.expires - Date.now() > 60000) return a.access_token;
     const r = await fetch(`${this.url.replace(/\/$/, '')}/auth/token`, { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: a.refresh_token, client_id: a.clientId }) });
-    if (!r.ok) throw new Error('Home Assistant sign-in has expired');
+    // Only a refusal (400/401/403: the sign-in was withdrawn) means signing in again. A server error, or no answer
+    // on flaky Wi-Fi, is passing: the connection is closed and the normal reconnect tries again.
+    if (!r.ok) throw Object.assign(new Error(r.status < 500 ? 'Home Assistant sign-in has expired' : `Home Assistant answered ${r.status}`), { rejected: r.status < 500 });
     const t = await r.json();
     Object.assign(a, { access_token: t.access_token, expires: Date.now() + t.expires_in * 1000 });
     this.onAuth?.(a);
@@ -131,7 +133,7 @@ export class HAConnection extends Emitter {
   async _onMessage(m) {
     if (m.type === 'auth_required') {
       this._opened = true;
-      try { this._send({ type: 'auth', access_token: await this._accessToken() }); } catch (e) { this._setStatus('auth_invalid', String(e.message || e)); this.ws.close(); }
+      try { this._send({ type: 'auth', access_token: await this._accessToken() }); } catch (e) { this._setStatus(e.rejected ? 'auth_invalid' : 'error', String(e.message || e)); this.ws.close(); }
     } else if (m.type === 'auth_invalid') {
       this._setStatus('auth_invalid', m.message || 'Token rejected');
     } else if (m.type === 'auth_ok') {

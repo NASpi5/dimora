@@ -42,6 +42,22 @@ test('chooses the building the search named, else the one with that house number
   assert.equal(pickBuilding(tagged, LAT, LON, { number: '12', road: 'Other Street' }).id, 'way/2', 'a different street does not count');
   assert.equal(numberMatches('1;3', '3'), true);
   assert.equal(numberMatches('12A', '12'), false);
+  assert.equal(numberMatches('215-229', '221B'), true, 'a lettered number is inside a range');
+  assert.equal(numberMatches('12', '12A'), false);
+  assert.equal(numberMatches('218-226', '221B'), false, 'an even-numbered range is the other side of the street');
+  assert.equal(numberMatches('218-226', '222'), true);
+  assert.equal(numberMatches('231-234', '232'), true, 'a range with odd and even ends takes in both');
+  // Both a block whose range takes in 12 and the house tagged 12 itself: the house wins, though the block is nearer.
+  const both = readOverpass({ elements: overpass.elements.map((e) => (e.id === 2 ? { ...e, tags: { ...e.tags, 'addr:housenumber': '10-14' } } : e.id === 3 ? { ...e, tags: { ...e.tags, 'addr:housenumber': '12' } } : e)) });
+  assert.equal(pickBuilding(both, LAT, LON, { number: '12' }).id, 'way/3');
+});
+test('a search that lands on a museum pin still knows the house number', async () => {
+  const museum = [{ display_name: 'Example Museum, Example Road', name: 'Example Museum', lat: '51.5', lon: '-0.12', osm_type: 'node', osm_id: 7, address: { country_code: 'GB', road: 'Example Road' } }];
+  const [hit] = await searchAddress('12B Example Road', { fetch: async () => ({ ok: true, json: async () => museum }) });
+  assert.equal(hit.number, '12B');
+  assert.equal(hit.osm, '', 'a pin is not a building');
+  const [named] = await searchAddress('Example Museum', { fetch: async () => ({ ok: true, json: async () => [{ ...museum[0], name: '7 Example Road' }] }) });
+  assert.equal(named.number, '7');
 });
 
 test('joins the outer ways of a multipolygon', () => {
@@ -143,7 +159,7 @@ test('asks Nominatim once, and Overpass with a small radius', async () => {
     return { ok: true, json: async () => overpass };
   };
   const hits = await searchAddress('10 Example Road', { fetch });
-  assert.deepEqual(hits, [{ label: 'Somewhere', lat: 51.5, lon: -0.12, country: 'gb', road: 'Example Road', number: '', osm: '' }]);
+  assert.deepEqual(hits, [{ label: 'Somewhere', lat: 51.5, lon: -0.12, country: 'gb', road: 'Example Road', number: '10', osm: '' }]);
   assert.match(calls[0].url, /^https:\/\/nominatim\.openstreetmap\.org\/search\?q=10\+Example\+Road&format=jsonv2/);
   const found = await buildingsNear(51.5, -0.12, { fetch });
   assert.equal(found.buildings.length, 4);
