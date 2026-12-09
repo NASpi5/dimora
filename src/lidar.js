@@ -29,15 +29,22 @@ export function gridUrl([path, id], box) {
     + '&subsettingCrs=http://www.opengis.net/def/crs/EPSG/0/4326&format=text/plain';
 }
 
+/** Metres in one degree of longitude and of latitude at a latitude (WGS84 series), as [east, north]. */
+export function metresPerDegree(lat) {
+  const f = (lat * Math.PI) / 180;
+  return [111412.84 * Math.cos(f) - 93.5 * Math.cos(3 * f), 111132.92 - 559.82 * Math.cos(2 * f) + 1.175 * Math.cos(4 * f)];
+}
+
 /** Surface and ground grids around a ring of [lat, lon] corners, or null: outside England, no data there,
  *  the service down or slow (after `timeout` ms). Never throws: heights are a bonus, not a need. */
 export async function fetchLidar(ring, { fetch = globalThis.fetch, timeout = 15000, margin = 3 } = {}) {
   try {
     const lats = ring.map((p) => p[0]), lons = ring.map((p) => p[1]);
-    const dy = margin / 110574, dx = margin / (111320 * Math.cos((lats[0] * Math.PI) / 180));
+    const [kx, ky] = metresPerDegree(lats[0]);
+    const dy = margin / ky, dx = margin / kx;
     const box = { s: Math.min(...lats) - dy, n: Math.max(...lats) + dy, w: Math.min(...lons) - dx, e: Math.max(...lons) + dx };
     if (!inCoverage(box.s, box.w) || !inCoverage(box.n, box.e)) return null;
-    if ((box.n - box.s) * 110574 > 300 || (box.e - box.w) * 111320 * Math.cos((box.s * Math.PI) / 180) > 300) return null; // not a home
+    if ((box.n - box.s) * ky > 300 || (box.e - box.w) * kx > 300) return null; // not a home
     const stop = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = stop ? setTimeout(() => stop.abort(), timeout) : null;
     try {

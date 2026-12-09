@@ -44,7 +44,7 @@
              Dimora's Settings, then chosen with Android's "default home app" picker.
              Not a kiosk: the notification shade and system settings stay reachable. -->
         <activity-alias
-            android:name=".HomeLauncher"
+            android:name="${applicationId}.HomeLauncher"
             android:targetActivity=".MainActivity"
             android:label="@string/app_name"
             android:enabled="false"

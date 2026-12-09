@@ -5,7 +5,8 @@ import { searchAddress, buildingsNear, pickBuilding, studyBuilding, withHeights,
 import { fetchLidar, measureHeights, inCoverage, LIDAR_CREDIT } from './lidar.js';
 
 const ROOFS = [['gable', 'Gable'], ['hip', 'Hip'], ['skillion', 'Lean-to'], ['flat', 'Flat']];
-const offline = (e) => (e instanceof TypeError ? 'OpenStreetMap could not be reached. Check the internet connection and try again.' : e.message || String(e));
+const offline = (e) => (e instanceof TypeError ? 'OpenStreetMap could not be reached. Check the internet connection and try again.'
+  : e.name === 'TimeoutError' ? 'OpenStreetMap took too long to answer. Try again in a minute.' : e.message || String(e));
 
 /** Open the importer. `onHome(home)` gets the finished home; `onDraw()` is for drawing one by hand instead. */
 export function openAddressImport({ onHome, onDraw }) {
@@ -88,7 +89,7 @@ export function openAddressImport({ onHome, onDraw }) {
       map(),
       h('p', { class: 'hint pad' }, 'Tap another building to choose it instead. Darker lines are walls shared with the building next door: they get no windows.'),
       h('p', { class: 'pad addr-facts' }, `About ${len(st.size[0], 1)} by ${len(st.size[1], 1)}, ${info.floors} floor${info.floors === 1 ? '' : 's'}${guess('floors')}, ${ROOFS.find((r) => r[0] === info.roof)?.[1].toLowerCase()} roof${guess('roof')}.`),
-      H ? h('p', { class: 'hint pad' }, `Measured by the Environment Agency's LiDAR: walls about ${len(H.eaves, 1)} high and the top of the roof about ${len(H.ridge, 1)}${got.roof || got.pitch ? '' : ' (its shape is not clear from above, so the roof is from the map or guessed)'}, so each floor is ${len(info.ceiling, 2)} to the ceiling${got.pitch ? ', and the roof\'s slope is measured too' : ''}.`
+      H ? h('p', { class: 'hint pad' }, `Measured by the Environment Agency's LiDAR: walls about ${len(H.eaves, 1)} high and the top of the roof about ${len(H.ridge, 1)}${got.roof || got.pitch ? '' : ' (its shape is not clear from above, so the roof is from the map or guessed)'}${got.ceiling ? `, so each floor is ${len(info.ceiling, 2)} to the ceiling` : `. That does not fit ${info.floors} floors, so check the number of floors`}${got.pitch ? ', and the roof\'s slope is measured too' : ''}.`
         + (H.lower ? ` Part of the outline is lower, about ${len(H.lower.height, 1)} (an extension?): it is drawn as tall as the rest, so lower it in edit mode.` : ''))
         : tried ? h('p', { class: 'hint pad' }, 'Its height could not be measured here, so the floors and the roof are from the map or guessed.') : null,
       h('label', { class: 'field pad' }, h('span', {}, 'Name of the home'), name),
@@ -123,7 +124,7 @@ export function openAddressImport({ onHome, onDraw }) {
         credit()));
     }
     const input = h('input', { type: 'search', value: s.query, placeholder: 'House number, street, town', autocomplete: 'street-address', enterkeyhint: 'search', 'aria-label': 'Address',
-      oninput: (e) => { s.query = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') lookUp(); } });
+      oninput: (e) => { s.query = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter' && s.step !== 'busy') lookUp(); } });
     const busy = s.step === 'busy';
     box.replaceChildren(...nodes(head('Find my home by its address'),
       h('p', { class: 'pad' }, 'Type your address. Dimora finds your building on the map and draws its outside walls, its floors and its roof. Then you add the rooms.'),

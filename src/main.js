@@ -2101,7 +2101,7 @@ function addonGuide() {
     step(3, 'Install it',
       h('p', { class: 'hint' }, 'Find Dimora in the store (refresh if it is not there yet), open it, Install, then Start. Turn on "Show in sidebar".')),
     step(4, 'Back here',
-      h('p', { class: 'hint' }, 'This app finds the add-on by itself; the Home Assistant screen then shows "Dimora add-on: Connected". If it does not, check port 8766 in the add-on\'s Network settings and type http://your-home-assistant:8765 into "Add-on address".'))));
+      h('p', { class: 'hint' }, 'This app finds the add-on by itself; the Home Assistant screen then shows "Dimora add-on: Connected". If it does not, check port 8766 in the add-on\'s Network settings and type http://your-home-assistant:8766 into "Add-on address".'))));
 }
 function addonSection(redraw) {
   const addonIn = h('input', { type: 'url', value: device.addonUrl || '', placeholder: 'found automatically (port 8766)', autocomplete: 'off' });

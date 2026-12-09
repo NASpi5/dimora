@@ -7,9 +7,10 @@
 // Map data © OpenStreetMap contributors, under the Open Database Licence 1.0.
 // In England, measured heights (src/lidar.js) can replace the guesses: see withHeights.
 import { uid } from './catalog.js';
-import { LIDAR_CREDIT } from './lidar.js';
+import { LIDAR_CREDIT, metresPerDegree } from './lidar.js';
 import { newPiece, roofLevel, makeSite } from './site.js';
 
+const WAIT_MS = 25000; // the public map servers sometimes accept a request and never answer
 export const SOURCES = {
   search: 'https://nominatim.openstreetmap.org/search',
   overpass: 'https://overpass-api.de/api/interpreter',
@@ -23,7 +24,7 @@ export const CREDIT = { name: 'OpenStreetMap', text: '© OpenStreetMap contribut
 export async function searchAddress(q, { fetch = globalThis.fetch, lang = '' } = {}) {
   const params = new URLSearchParams({ q: q.trim(), format: 'jsonv2', addressdetails: '1', limit: '5' });
   if (lang) params.set('accept-language', lang);
-  const res = await fetch(`${SOURCES.search}?${params}`, { headers: { Accept: 'application/json' } });
+  const res = await fetch(`${SOURCES.search}?${params}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(WAIT_MS) });
   if (!res.ok) throw new Error(`The address search did not answer (HTTP ${res.status}). Try again in a minute.`);
   const list = await res.json();
   // A search often lands on a museum's or a shop's pin, which has no house number of its own (221B Baker Street is a
@@ -44,9 +45,12 @@ export function overpassQuery(lat, lon, radius = 60) {
 
 /** Buildings and streets around a point, as returned by Overpass, in plain form. */
 export async function buildingsNear(lat, lon, { fetch = globalThis.fetch, radius = 60 } = {}) {
-  const res = await fetch(SOURCES.overpass, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `data=${encodeURIComponent(overpassQuery(lat, lon, radius))}` });
+  const res = await fetch(SOURCES.overpass, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `data=${encodeURIComponent(overpassQuery(lat, lon, radius))}`, signal: AbortSignal.timeout(WAIT_MS) });
   if (!res.ok) throw new Error(`The map service is busy (HTTP ${res.status}). Try again in a minute.`);
-  return readOverpass(await res.json());
+  const answer = await res.json();
+  // an overloaded server answers 200 with a remark and nothing in it
+  if (answer.remark && !answer.elements?.length) throw new Error('The map service is busy. Try again in a minute.');
+  return readOverpass(answer);
 }
 
 /** Overpass JSON → { buildings: [{ id, tags, ring: [[lat, lon]…] }], streets: [{ name, line: [[lat, lon]…] }] }. */
@@ -95,7 +99,7 @@ const latLonArea = (ring) => ring.reduce((s, p, i) => { const q = ring[(i + 1) %
 
 /** Latitude and longitude → metres from a point, x east and y south. Plenty for one street. */
 export function projector(lat0, lon0) {
-  const kx = 111320 * Math.cos((lat0 * Math.PI) / 180), ky = 110574;
+  const [kx, ky] = metresPerDegree(lat0);
   return ([lat, lon]) => [(lon - lon0) * kx, (lat0 - lat) * ky];
 }
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
@@ -347,7 +351,9 @@ export function withHeights(study, m) {
   if (!m) return study;
   const info = { ...study.info, heights: { eaves: m.eaves, ridge: m.ridge, ...(m.lower ? { lower: m.lower } : {}) } }, said = info.said, measured = {};
   if (!said.floors) { info.floors = Math.max(1, Math.min(40, Math.round(m.eaves / 3))); measured.floors = true; }
-  info.ceiling = storey(m.eaves, info.floors); measured.ceiling = true;
+  info.ceiling = storey(m.eaves, info.floors);
+  // floors from the map that don't fit the measured walls give a height at the limit: that is not a measurement
+  if (info.ceiling > 2.3 && info.ceiling < 4) measured.ceiling = true;
   if (m.roofClear !== false) { // a roof neither flat nor clearly pitched is left to the map and the guesses
     if (!said.roof) { info.roof = m.flat ? 'flat' : m.hipped ? 'hip' : 'gable'; measured.roof = true; }
     if (!said.pitch && !m.flat && info.roof !== 'flat') { info.roofHeight = Math.round((m.ridge - m.eaves) * 10) / 10; measured.pitch = true; }

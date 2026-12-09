@@ -1,12 +1,12 @@
 // Measured heights (src/lidar.js) on a made-up terrace with made-up LiDAR grids (no real place or data).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readGrid, fetchLidar, measureHeights, inCoverage, gridUrl, LIDAR } from '../src/lidar.js';
+import { readGrid, fetchLidar, measureHeights, inCoverage, gridUrl, LIDAR, metresPerDegree } from '../src/lidar.js';
 import { readOverpass, pickBuilding, studyBuilding, withHeights, homeFromStudy } from '../src/osm.js';
 import { gridText } from './fixtures/lidar-grid.mjs';
 
 const LAT = 51.5, LON = -0.12, TURN = (23 * Math.PI) / 180;
-const kx = 111320 * Math.cos((LAT * Math.PI) / 180), ky = 110574;
+const [kx, ky] = metresPerDegree(LAT);
 // The made-up street's metres (x along the fronts, y back from them), turned 23°, and back again.
 const geo = ([x, y]) => {
   const u = x - 7.5, v = y - 4.5;
@@ -76,7 +76,15 @@ test('what the map says wins over a measurement; the rest is measured', () => {
   const { st } = study(tagged, 'way/2');
   const s2 = withHeights(st, measureHeights(grids(terraceHeight), st.outline, st.toPlan));
   assert.equal(s2.info.floors, 3); assert.equal(s2.info.roof, 'hip');
-  assert.deepEqual(Object.keys(s2.measured).sort(), ['ceiling', 'pitch']);
+  // 3 floors do not fit under walls 5.8 m high: the storey height is the lowest allowed, not a measurement
+  assert.equal(s2.info.ceiling, 2.3);
+  assert.deepEqual(Object.keys(s2.measured), ['pitch']);
+});
+
+test('a degree in metres at London\'s latitude', () => {
+  const [east, north] = metresPerDegree(51.5);
+  assert.ok(Math.abs(north - 111258) < 5, String(north));
+  assert.ok(Math.abs(east - 69440) < 5, String(east));
 });
 
 test('a detached hipped house and a flat-roofed block', () => {

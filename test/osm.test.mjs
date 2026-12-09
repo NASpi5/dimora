@@ -2,9 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readOverpass, pickBuilding, numberMatches, studyBuilding, homeFromStudy, readTags, cleanRing, squareUp, rectangles, insetRing, joinRings, searchAddress, buildingsNear, overpassQuery } from '../src/osm.js';
+import { metresPerDegree } from '../src/lidar.js';
 
 const LAT = 51.5, LON = -0.12, TURN = (17 * Math.PI) / 180;
-const kx = 111320 * Math.cos((LAT * Math.PI) / 180), ky = 110574;
+const [kx, ky] = metresPerDegree(LAT);
 // Plan metres of the made-up street (x along the fronts, y back from them) → latitude and longitude, turned 17°.
 const geo = ([x, y]) => {
   const u = x - 2.7, v = y - 4.8; // the place searched for is inside the middle house
@@ -167,4 +168,9 @@ test('asks Nominatim once, and Overpass with a small radius', async () => {
   assert.match(decodeURIComponent(calls[1].init.body), /around:60,51\.500000,-0\.120000/);
   assert.match(overpassQuery(1, 2), /way\["highway"\]\["name"\]\(around:100,/);
   await assert.rejects(searchAddress('x', { fetch: async () => ({ ok: false, status: 503 }) }), /HTTP 503/);
+});
+
+test('an overloaded map server (200, a remark, nothing in it) is an error, not "no building here"', async () => {
+  const fetch = async () => ({ ok: true, json: async () => ({ remark: 'runtime error: Query timed out', elements: [] }) });
+  await assert.rejects(buildingsNear(51.5, -0.1, { fetch }), /busy/);
 });
