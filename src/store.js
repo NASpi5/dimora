@@ -239,31 +239,39 @@ export const getHome = (id) => lib.homes.find((h) => h.id === id);
 const isShared = (d) => !d.private;
 const sharedCopy = (home) => ({ ...home, pages: (home.pages || []).filter(isShared), levels: home.levels.filter(isShared) });
 const pushed = new Map(); // home id → updatedAt last written to the shared folder
-let pushTimer, missed = false; // missed: the last write failed, so someone else may have saved since
+let pushTimer;
+/** Write what changed here to the shared folder, after a look at what is there: the newest save wins. */
 function pushHousehold() {
   clearTimeout(pushTimer);
   if (!remote.base) return;
   pushTimer = setTimeout(async () => {
-    const look = missed;
-    missed = false;
+    let failed = false;
     for (const home of lib.homes) {
       if (pushed.get(home.id) === home.updatedAt) continue;
       pushed.set(home.id, home.updatedAt);
-      if (look && (await getJSON('homes', `${home.id}.json`))?.updatedAt > (home.updatedAt || 0)) continue; // newest save wins: the next sync brings it here
-      if (!(await putJSON('homes', `${home.id}.json`, sharedCopy(home)))) { pushed.delete(home.id); missed = true; } // not written: try again
+      const there = await getJSON('homes', `${home.id}.json`);
+      if (there?.updatedAt >= (home.updatedAt || 0)) continue; // the same, or a newer one that the next sync brings here
+      if (there === undefined || !(await putJSON('homes', `${home.id}.json`, sharedCopy(home)))) { pushed.delete(home.id); failed = true; }
     }
-    if (Object.keys(lib.deleted).length && !(await putJSON('homes', '_deleted.json', lib.deleted))) missed = true;
-    if (missed) pushTimer = setTimeout(pushHousehold, 30000); // the add-on was out of reach: the household gets it when it is back
+    if (Object.keys(lib.deleted).length) {
+      const there = await getJSON('homes', '_deleted.json');
+      learnDeleted(there);
+      const news = Object.entries(lib.deleted).some(([id, t]) => there?.[id] !== t);
+      if (there === undefined || (news && !(await putJSON('homes', '_deleted.json', lib.deleted)))) failed = true;
+    }
+    if (failed) pushTimer = setTimeout(pushHousehold, 30000); // the add-on was out of reach: the household gets it when it is back
   }, 800);
 }
+/** Homes deleted elsewhere, with when: the later time counts. */
+const learnDeleted = (gone) => { for (const [id, t] of Object.entries(gone || {})) if (!(lib.deleted[id] >= t)) lib.deleted[id] = t; };
 /** Bring in what others in the household changed, and hand over what this device changed. Resolves true if anything arrived. */
 export async function syncHousehold() {
   if (!remote.base) return false;
   let changed = false;
   const files = await listAssets('homes');
   const gone = files.some((f) => f.name === '_deleted.json') ? (await getJSON('homes', '_deleted.json')) || {} : {};
+  learnDeleted(gone);
   for (const [id, t] of Object.entries(gone)) {
-    if (!(lib.deleted[id] >= t)) lib.deleted[id] = t;
     const local = getHome(id);
     if (local && (local.updatedAt || 0) < t) { lib.homes = lib.homes.filter((h) => h.id !== id); changed = true; }
   }
@@ -281,7 +289,10 @@ export async function syncHousehold() {
       lib.homes[lib.homes.indexOf(local)] = merged;
       pushed.set(r.id, r.updatedAt);
       changed = true;
-    } else local.syncedAt = f.modified;
+    } else {
+      local.syncedAt = f.modified;
+      if (r.updatedAt !== local.updatedAt) pushed.delete(local.id); // an older copy got there: put ours back
+    }
   }
   if (changed) { persist(); emit('sync'); }
   pushHousehold();
@@ -345,7 +356,7 @@ export async function syncWithHA(conn) {
     const remote = res?.value;
     let changed = false;
     if (remote?.homes) {
-      Object.assign(lib.deleted, Object.fromEntries(Object.entries(remote.deleted || {}).filter(([id, t]) => !(lib.deleted[id] > t))));
+      learnDeleted(remote.deleted);
       for (const rh of remote.homes) {
         const i = lib.homes.findIndex((h) => h.id === rh.id);
         if (lib.deleted[rh.id] > (rh.updatedAt || 0)) continue;

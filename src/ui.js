@@ -112,21 +112,20 @@ export function onOffService(d, on) {
 }
 /** The name of an action for this thing: "Turn on" does not say whether a lock opens or closes. */
 export const actionWord = (entity, action, word) => ({ lock: { on: 'Unlock', off: 'Lock' }, cover: { on: 'Open', off: 'Close' } })[domainOf(entity || '')]?.[action] || word;
+/** Can it be switched at all? These only show something. */
+export const switchable = (entity) => !!entity && !['sensor', 'binary_sensor', 'person', 'device_tracker'].includes(domainOf(entity));
 /** Switch one thing, or several of the same kind, on or off. */
 export function switchTo(entity, on) {
-  const ids = [].concat(entity).filter(Boolean);
+  const ids = [].concat(entity).filter(switchable);
   if (!ids.length) return;
-  const d = domainOf(ids[0]);
-  if (d === 'sensor' || d === 'binary_sensor') return;
-  const [dm, service, data] = onOffService(d, on);
+  const [dm, service, data] = onOffService(domainOf(ids[0]), on);
   return app.conn.call(dm, service, data, Array.isArray(entity) ? ids : ids[0]);
 }
 export function toggle(entity) {
-  if (!entity) return;
+  if (!switchable(entity)) return;
   const d = domainOf(entity);
   if (d === 'script' || d === 'scene') return app.conn.call(d, 'turn_on', {}, entity);
   if (d === 'lock') return switchTo(entity, st(entity)?.state === 'locked'); // locks have no toggle
-  if (d === 'sensor' || d === 'binary_sensor') return;
   if (d === 'climate') return app.conn.call('climate', 'set_hvac_mode', { hvac_mode: st(entity)?.state === 'off' ? 'heat' : 'off' }, entity);
   return app.conn.call(['light', 'switch', 'fan', 'input_boolean', 'cover', 'automation', 'media_player'].includes(d) ? d : 'homeassistant', 'toggle', {}, entity);
 }

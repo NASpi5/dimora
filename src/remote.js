@@ -30,14 +30,15 @@ export async function connectAddon({ haUrl, token, addonUrl }) {
 export async function addon(pathname, opts = {}) {
   if (!remote.base) throw new Error('The Dimora add-on is not reachable.');
   const r = await fetch(remote.base + pathname, { ...opts, headers: { ...remote.headers, ...(opts.headers || {}) } });
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `The add-on answered ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error((await r.json().catch(() => ({}))).error || `The add-on answered ${r.status}`), { status: r.status });
   return r;
 }
 export const getAsset = async (kind, name) => { try { return await (await addon(`assets/${kind}/${name}`)).blob(); } catch { return null; } };
 export const putAsset = (kind, name, blob) => (remote.base ? addon(`assets/${kind}/${name}`, { method: 'PUT', body: blob }).catch((e) => console.warn('Could not save to Home Assistant', e)) : null);
 
 export const listAssets = async (kind) => { try { return (await (await addon(`list/${kind}`)).json()).files || []; } catch { return []; } };
-export const getJSON = async (kind, name) => { const b = await getAsset(kind, name); try { return b ? JSON.parse(await b.text()) : null; } catch { return null; } };
+/** What a shared JSON file says: null if there is none (or it is damaged), undefined if the add-on did not answer. */
+export const getJSON = async (kind, name) => { try { return await (await addon(`assets/${kind}/${name}`)).json(); } catch (e) { return e.status === 404 || e instanceof SyntaxError ? null : undefined; } };
 export const putJSON = (kind, name, value) => putAsset(kind, name, new Blob([JSON.stringify(value)], { type: 'application/json' }));
 
 /** Used by the local store when a photo or model is not on this device. */

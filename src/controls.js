@@ -5,19 +5,29 @@
 //
 //   { id, entity, name?, icon?, size?: 'small' | 'wide' | 'large', color?, opacity?,
 //     tap?: 'toggle' | 'details', features?: { <key>: false }, subs?: [{ id, entity, name?, icon? }] }
-import { h, nodes, icon, st, toggle, switchTo, weatherText, stateText, iconOf, pickIcon, pickEntity, entityName, slider, throttled, seg, modal, isOn, isDimmable, brightnessPct, domainOf, setBrightness, sliding, app, toneClass, toast } from './ui.js';
+import { h, nodes, icon, st, toggle, switchTo, switchable, weatherText, stateText, iconOf, pickIcon, pickEntity, entityName, slider, throttled, seg, modal, isOn, isDimmable, brightnessPct, domainOf, setBrightness, sliding, app, toneClass, toast } from './ui.js';
 import { uid } from './catalog.js';
 import { runSteps, stepsEditor } from './steps.js';
 import { openWidget } from './widgetviews.js';
 
 export const newControl = (entity, name = '') => ({ id: uid('c'), entity, name });
-/** Something that lets people in: a lock, a garage door, a gate. */
-const wayIn = (entity) => domainOf(entity) === 'lock' || ['garage', 'gate', 'door'].includes(st(entity)?.attributes?.device_class);
 const call = (ent, service, data = {}) => app.conn.call(domainOf(ent), service, data, ent);
 const label = (c) => c.name || entityName(c.entity) || 'Button';
 
 /** A sub-button with no entity of its own in the system falls back to its parent's (a lamp without its own switch follows the group). */
 export const effective = (sub, parent) => (!sub.entity || (!app.conn?.demo && !st(sub.entity) && parent?.entity && st(parent.entity)) ? parent?.entity || sub.entity : sub.entity);
+
+/** What the one button of a group switches, and whether any of it is on. */
+const groupOf = (c) => [...new Set((c.subs || []).map((sb) => effective(sb, c)))].filter(switchable);
+const groupOn = (c) => groupOf(c).some((i) => isOn(st(i)));
+/** A lock, or a cover that is not surely a blind: Home Assistant does not always say that a cover is a garage door. */
+const wayIn = (i) => domainOf(i) === 'lock' || (domainOf(i) === 'cover' && !['awning', 'blind', 'curtain', 'shade', 'shutter'].includes(st(i)?.attributes?.device_class));
+/** All off if anything is on, else all on. Off does not run scenes; on does not unlock or open a way in. */
+function switchGroup(c) {
+  const on = !groupOn(c), all = groupOf(c), ids = all.filter((i) => (on ? !wayIn(i) : domainOf(i) !== 'scene'));
+  for (const d of new Set(ids.map(domainOf))) switchTo(ids.filter((i) => domainOf(i) === d), on);
+  if (on && ids.length < all.length) toast('Locks and doors stay closed. Open them with their own button.');
+}
 
 /** The native controls an entity can offer: [{ key, label }]. Decided from what the device reports, else from its kind. */
 export function featuresFor(entity) {
@@ -113,7 +123,7 @@ function press(el, c, opts) {
   const cancel = () => clearTimeout(timer);
   el.addEventListener('pointerleave', cancel);
   el.addEventListener('pointercancel', cancel);
-  el.addEventListener('pointerup', () => { cancel(); if (!held && !sliding.active) (c.tap === 'steps' ? runSteps(c.id, c.steps, c.entity) : c.tap === 'details' ? details(c, opts) : toggle(c.entity)); });
+  el.addEventListener('pointerup', () => { cancel(); if (!held && !sliding.active) (c.tap === 'steps' ? runSteps(c.id, c.steps, c.entity) : c.tap === 'details' ? details(c, opts) : c.entity ? toggle(c.entity) : switchGroup(c)); });
 }
 const tint = (c) => (c.color ? `--c:${c.color};` : '') + (c.opacity != null && c.opacity < 1 ? `--o:${c.opacity};` : '');
 
@@ -244,7 +254,7 @@ function widgetTile(c, opts) {
 
 export function controlTile(c, opts = {}) {
   if (c.kind && WIDGET_KINDS[c.kind]) return widgetTile(c, opts);
-  const { w, h: ht } = tileSize(c), on = isOn(st(c.entity));
+  const { w, h: ht } = tileSize(c), on = c.entity ? isOn(st(c.entity)) : groupOn(c);
   const big = w > 1 || ht > 1, room = w * ht;
   // A scene, a script or a step list is a "scene" tile: a theme may draw it as a wide picture band (its colour comes from its name).
   const scene = c.tap === 'steps' || ['scene', 'script'].includes(domainOf(c.entity || ''));
@@ -270,11 +280,7 @@ export function controlRow(c, opts = {}) {
       h('div', { class: 'sub' }, subs.length ? [`${subs.length} ${subs.length === 1 ? 'button' : 'buttons'}`, icon(open ? 'down' : 'chevron')] : stateText(c.entity))),
     opts.editing ? h('button', { class: 'round small', 'aria-label': `Edit ${label(c)}`, onclick: () => opts.edit?.(c) }, icon('edit'))
       : c.entity ? h('button', { class: 'tog' + (on ? ' on' : '') + toneClass(c.entity) + (!app.conn.demo && !st(c.entity) ? ' missing' : ''), 'aria-label': label(c), 'aria-pressed': String(on), onclick: () => toggle(c.entity) }, icon(iconOf(c)))
-        : h('button', { class: 'tog' + (subs.some((sb) => isOn(st(effective(sb, c)))) ? ' on' : ''), 'aria-label': label(c), onclick: () => {
-          const all = [...new Set(subs.map((sb) => effective(sb, c)))].filter(Boolean), anyOn = all.some((i) => isOn(st(i)));
-          const ids = all.filter((i) => (anyOn ? domainOf(i) !== 'scene' : !wayIn(i))); // all off must not run a scene, nor all on open a way in
-          for (const dmn of new Set(ids.map(domainOf))) switchTo(ids.filter((i) => domainOf(i) === dmn), !anyOn);
-        } }, icon(iconOf(c))));
+        : h('button', { class: 'tog' + (groupOn(c) ? ' on' : ''), 'aria-label': label(c), onclick: () => switchGroup(c) }, icon(iconOf(c))));
   const body = h('div', { class: 'ctl' }, head);
   if (!opts.editing) {
     body.append(...nativeControls(c, opts));

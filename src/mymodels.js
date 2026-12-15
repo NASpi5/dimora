@@ -44,10 +44,11 @@ export async function syncMyModels(conn) {
   if (remote.base) try { userId = ok((await (await addon('whoami')).json()).id); } catch {}
   if (!userId && !window.__NIDORAMA_ADDON__) try { userId = ok((await conn._request({ type: 'auth/current_user' }))?.id); } catch {}
   if (!userId || !remote.base) return;
-  const theirs = (await getJSON('mymodels', file())) || { models: [], gone: {} };
-  const gone = { ...(theirs.gone || {}), ...(device.modelsGone || {}) };
+  const theirs = await getJSON('mymodels', file());
+  if (theirs === undefined) return; // no answer: what is there must not be written over unseen
+  const gone = { ...theirs?.gone, ...device.modelsGone };
   const byId = new Map();
-  for (const m of [...(theirs.models || []), ...(device.models || [])]) {
+  for (const m of [...(theirs?.models || []), ...(device.models || [])]) {
     try {
       const c = { ...cleanModel(m), updated: m.updated || 0 };
       if (gone[c.id] && gone[c.id] >= c.updated) continue;

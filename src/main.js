@@ -2285,7 +2285,8 @@ async function restoreBackup(data) {
   }
   if (!done.length && failed.length) return void alert(`Nothing could be restored from this backup.\n${failed.join('\n')}`);
   // Settings come back too, except what belongs to this install rather than to the person.
-  const { lastBackup, updateAsked, votes, ...settings } = data.device || {};
+  // Settings that name no units are from a device that showed metres.
+  const { lastBackup, updateAsked, votes, ...settings } = data.device ? { units: 'metric', ...data.device } : {};
   Object.assign(device, settings);
   saveDevice();
   await saveNow(); // the homes must be on the device before the app restarts
