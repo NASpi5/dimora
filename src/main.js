@@ -217,7 +217,7 @@ async function lookForAddon() {
 /** Pick up what others in the household changed (never while this device is in the middle of editing). */
 function householdSync() { if (!editMode && !document.querySelector('.modal-wrap')) syncHousehold().catch(() => {}); }
 // The add-on can be away at the start, or this device too busy drawing to hear its answer in time: then look again.
-setInterval(() => { if (remote.base) householdSync(); else if (syncedWith) lookForAddon(); }, 45000);
+setInterval(() => { if (remote.base) householdSync(); else if (syncedWith || window.__NIDORAMA_ADDON__) lookForAddon(); }, 45000);
 
 // "Sign in to Home Assistant": the login page is Home Assistant's own, on the user's own machine.
 function haSignIn(url) {
