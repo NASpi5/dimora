@@ -187,7 +187,7 @@ export function scriptFor(steps, main, name = 'Steps from Dimora') {
       const known = ['light', 'switch', 'fan', 'input_boolean', 'cover', 'media_player', 'script', 'scene', 'automation', 'climate'].includes(d);
       const [dm, act, data] = s.action === 'on' || s.action === 'off' || d === 'scene' || d === 'script' ? onOffService(d, s.action !== 'off')
         : d === 'lock' ? ['lock', 'lock', {}] : [known ? d : 'homeassistant', 'toggle', {}]; // there is no lock.toggle: a written-out toggle locks, the safe way
-      lines.push(`  - service: ${dm}.${act}`, '    target:', `      entity_id: ${e}`, ...Object.entries(data).flatMap(([k, v], i) => [...(i ? [] : ['    data:']), `      ${k}: ${v}`]));
+      lines.push(`  - service: ${dm}.${act}`, '    target:', `      entity_id: ${e}`, ...Object.entries(data).flatMap(([k, v], i) => [...(i ? [] : ['    data:']), `      ${k}: ${typeof v === 'string' ? q(v) : v}`])); // a bare off is "false" in YAML
     }
   }
   lines.push('mode: single');

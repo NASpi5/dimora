@@ -239,19 +239,21 @@ export const getHome = (id) => lib.homes.find((h) => h.id === id);
 const isShared = (d) => !d.private;
 const sharedCopy = (home) => ({ ...home, pages: (home.pages || []).filter(isShared), levels: home.levels.filter(isShared) });
 const pushed = new Map(); // home id → updatedAt last written to the shared folder
-let pushTimer;
+let pushTimer, missed = false; // missed: the last write failed, so someone else may have saved since
 function pushHousehold() {
   clearTimeout(pushTimer);
   if (!remote.base) return;
   pushTimer = setTimeout(async () => {
-    let failed = false;
+    const look = missed;
+    missed = false;
     for (const home of lib.homes) {
       if (pushed.get(home.id) === home.updatedAt) continue;
       pushed.set(home.id, home.updatedAt);
-      if (!(await putJSON('homes', `${home.id}.json`, sharedCopy(home)))) { pushed.delete(home.id); failed = true; } // not written: try again
+      if (look && (await getJSON('homes', `${home.id}.json`))?.updatedAt > (home.updatedAt || 0)) continue; // newest save wins: the next sync brings it here
+      if (!(await putJSON('homes', `${home.id}.json`, sharedCopy(home)))) { pushed.delete(home.id); missed = true; } // not written: try again
     }
-    if (Object.keys(lib.deleted).length && !(await putJSON('homes', '_deleted.json', lib.deleted))) failed = true;
-    if (failed) pushTimer = setTimeout(pushHousehold, 30000); // the add-on was out of reach: the household gets it when it is back
+    if (Object.keys(lib.deleted).length && !(await putJSON('homes', '_deleted.json', lib.deleted))) missed = true;
+    if (missed) pushTimer = setTimeout(pushHousehold, 30000); // the add-on was out of reach: the household gets it when it is back
   }, 800);
 }
 /** Bring in what others in the household changed, and hand over what this device changed. Resolves true if anything arrived. */

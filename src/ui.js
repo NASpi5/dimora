@@ -110,6 +110,8 @@ export function onOffService(d, on) {
   if (d === 'climate') return ['climate', 'set_hvac_mode', { hvac_mode: on ? 'heat' : 'off' }];
   return [['light', 'switch', 'fan', 'input_boolean', 'automation', 'media_player'].includes(d) ? d : 'homeassistant', on ? 'turn_on' : 'turn_off', {}];
 }
+/** The name of an action for this thing: "Turn on" does not say whether a lock opens or closes. */
+export const actionWord = (entity, action, word) => ({ lock: { on: 'Unlock', off: 'Lock' }, cover: { on: 'Open', off: 'Close' } })[domainOf(entity || '')]?.[action] || word;
 /** Switch one thing, or several of the same kind, on or off. */
 export function switchTo(entity, on) {
   const ids = [].concat(entity).filter(Boolean);

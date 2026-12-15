@@ -11,6 +11,8 @@ import { runSteps, stepsEditor } from './steps.js';
 import { openWidget } from './widgetviews.js';
 
 export const newControl = (entity, name = '') => ({ id: uid('c'), entity, name });
+/** Something that lets people in: a lock, a garage door, a gate. */
+const wayIn = (entity) => domainOf(entity) === 'lock' || ['garage', 'gate', 'door'].includes(st(entity)?.attributes?.device_class);
 const call = (ent, service, data = {}) => app.conn.call(domainOf(ent), service, data, ent);
 const label = (c) => c.name || entityName(c.entity) || 'Button';
 
@@ -269,7 +271,8 @@ export function controlRow(c, opts = {}) {
     opts.editing ? h('button', { class: 'round small', 'aria-label': `Edit ${label(c)}`, onclick: () => opts.edit?.(c) }, icon('edit'))
       : c.entity ? h('button', { class: 'tog' + (on ? ' on' : '') + toneClass(c.entity) + (!app.conn.demo && !st(c.entity) ? ' missing' : ''), 'aria-label': label(c), 'aria-pressed': String(on), onclick: () => toggle(c.entity) }, icon(iconOf(c)))
         : h('button', { class: 'tog' + (subs.some((sb) => isOn(st(effective(sb, c)))) ? ' on' : ''), 'aria-label': label(c), onclick: () => {
-          const ids = [...new Set(subs.map((sb) => effective(sb, c)))].filter(Boolean), anyOn = ids.some((i) => isOn(st(i)));
+          const all = [...new Set(subs.map((sb) => effective(sb, c)))].filter(Boolean), anyOn = all.some((i) => isOn(st(i)));
+          const ids = all.filter((i) => (anyOn ? domainOf(i) !== 'scene' : !wayIn(i))); // all off must not run a scene, nor all on open a way in
           for (const dmn of new Set(ids.map(domainOf))) switchTo(ids.filter((i) => domainOf(i) === dmn), !anyOn);
         } }, icon(iconOf(c))));
   const body = h('div', { class: 'ctl' }, head);

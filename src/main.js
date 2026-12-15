@@ -177,12 +177,12 @@ app.cameraUrl = (entity) => {
   const pic = st(entity)?.attributes?.entity_picture;
   return pic ? `${ha.url.replace(/\/$/, '')}${pic}${pic.includes('?') ? '&' : '?'}t=${Date.now()}` : '';
 };
-/** Ask Home Assistant something that answers back (a forecast, a calendar's events). */
-/** Feet and inches where people use them (the US, Liberia, Myanmar), metres elsewhere: a first guess until the person chooses. */
+/** Feet and inches where people use them (the US, Liberia, Myanmar), metres elsewhere: a first guess on a new device. */
 const guessUnits = () => (/-(US|LR|MM)\b/i.test(navigator.language || '') ? 'imperial' : 'metric');
-app.units = device.units === 'imperial' || device.units === 'metric' ? device.units : guessUnits(); // #123
+app.units = device.units === 'imperial' ? 'imperial' : 'metric'; // #123
 function setUnits(u) { device.units = u; app.units = u; saveDevice(); if (editor.active) { editor.renderPanel(); editor.draw(); } }
 app.haUrl = () => hub.ha?.url || '';
+/** Ask Home Assistant something that answers back (a forecast, a calendar's events). */
 app.ask = (msg) => (hub.ha ? hub.ha.request(msg) : Promise.reject(new Error('not connected')));
 /** Album art of what a speaker is playing (it changes with the track, so no refreshing is needed). */
 app.artUrl = (entity) => {
@@ -2862,7 +2862,8 @@ async function boot() {
     if (r.ok) { const cfg = await r.json(); if (cfg.addon) window.__NIDORAMA_ADDON__ = cfg; }
   } catch {}
   await initStore();
-  app.units = device.units === 'imperial' || device.units === 'metric' ? device.units : guessUnits();
+  if (!device.units && !lib.homes.length) { device.units = guessUnits(); saveDevice(); } // a device with homes keeps the metres it has always shown
+  app.units = device.units === 'imperial' ? 'imperial' : 'metric';
   await finishHaSignIn();
   connect();
   const start = valid(device.start) ? device.start : valid(device.last) ? device.last : firstView();

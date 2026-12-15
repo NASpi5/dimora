@@ -6,7 +6,7 @@
 //           { id, type: 'set',  entity?, what: brightness | speed | position | volume | temperature, value },
 //           { id, type: 'wait', seconds }]
 // A step without an entity uses the item's own.
-import { h, nodes, icon, seg, modal, st, entityName, pickEntity, domainOf, app, toast, toggle, switchTo } from './ui.js';
+import { h, nodes, icon, seg, modal, st, entityName, pickEntity, domainOf, app, toast, toggle, switchTo, actionWord } from './ui.js';
 import { uid } from './catalog.js';
 import { applySwipe, naturalSwipe } from './gestures.js';
 import { copyText, scriptFor } from './alerts.js';
@@ -21,7 +21,7 @@ export function stepText(s, main) {
   const e = s.entity || main;
   if (s.type === 'wait') return `Wait ${s.seconds} second${s.seconds === 1 ? '' : 's'}`;
   if (s.type === 'set') { const w = WHATS.find((x) => x[0] === s.what) || WHATS[0]; return `Set ${nameOf(e)} ${w[1].toLowerCase()} to ${s.value}${w[2]}`; }
-  return `${{ on: 'Turn on', off: 'Turn off', toggle: 'Switch' }[s.action] || 'Switch'} ${nameOf(e)}`;
+  return `${actionWord(e, s.action, { on: 'Turn on', off: 'Turn off' }[s.action] || 'Switch')} ${nameOf(e)}`;
 }
 
 function doStep(s, main) {
@@ -70,7 +70,7 @@ function editStep(step, main, onsave) {
       seg([['do', 'Switch something'], ['set', 'Set a value'], ['wait', 'Wait']], s.type, (v) => { s.type = v; if (v === 'do') s.action ||= 'on'; if (v === 'set') { s.what ||= naturalSwipe(e) !== 'none' ? naturalSwipe(e) : 'brightness'; s.value ??= 50; } if (v === 'wait') s.seconds ||= 2; draw(); }),
       s.type !== 'wait' ? h('button', { class: 'entity-field', onclick: async () => { const v = await pickEntity({ title: 'Which device, scene or script?', current: s.entity || '' }); if (v != null) { if (v) s.entity = v; else delete s.entity; if (s.type === 'set' && naturalSwipe(v) !== 'none') s.what = naturalSwipe(v); draw(); } } },
         icon('link'), h('span', { class: 'grow' }, s.entity ? nameOf(s.entity) : main ? `This item (${nameOf(main)})` : 'Choose a device', h('span', { class: 'sub' }, e || 'nothing chosen yet')), icon('chevron')) : null,
-      s.type === 'do' ? h('div', { class: 'seg wrap' }, DO.map(([v, l]) => h('button', { class: v === s.action ? 'on' : '', onclick: () => { s.action = v; draw(); } }, l))) : null,
+      s.type === 'do' ? h('div', { class: 'seg wrap' }, DO.map(([v, l]) => h('button', { class: v === s.action ? 'on' : '', onclick: () => { s.action = v; draw(); } }, actionWord(e, v, l)))) : null,
       s.type === 'set' ? [
         h('label', { class: 'field wide-field' }, h('span', {}, 'What to set'), h('select', { onchange: (ev) => { s.what = ev.target.value; if (s.what === 'temperature' && s.value > 35) s.value = 21; draw(); } }, WHATS.map(([v, l]) => h('option', { value: v, selected: v === s.what }, l)))),
         h('label', { class: 'field wide-field' }, h('span', {}, s.what === 'temperature' ? 'Temperature (degrees)' : `${w?.[1] || 'Value'} (0 to 100%)`), num(s.value, (v) => (s.value = v), s.what === 'temperature' ? { min: 5, max: 35, step: 0.5 } : { min: 0, max: 100, step: 1 }))] : null,

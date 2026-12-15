@@ -1,6 +1,6 @@
 // The designer: draw walls (by tapping or by exact length), rooms, doors and windows, place and edit
 // furniture, and connect things to Home Assistant entities. Works on the level currently shown.
-import { h, nodes, icon, seg, numField, textField, selectField, entityField, menuItem, modal, pickEntity, pickIcon, iconOf, entityName, pickFile, toast, len, imperial } from './ui.js';
+import { h, nodes, icon, seg, numField, textField, selectField, entityField, menuItem, modal, pickEntity, pickIcon, iconOf, entityName, pickFile, toast, len, imperial, actionWord } from './ui.js';
 import { mutate, undo, redo, canUndo, canRedo, newLevel, savePhoto } from './store.js';
 import { putBlob, delBlob, shrinkPhoto } from './blobs.js';
 import { pickModel } from './modelpicker.js';
@@ -684,7 +684,7 @@ export class Editor {
       const cur = gestureFor(g, kind, main), custom = !!g[kind];
       return h('div', { class: 'gesture' },
         h('div', { class: 'row' }, h('div', { class: 'row-label' }, h('div', {}, label), h('div', { class: 'sub' }, custom ? 'set for this item' : 'automatic')),
-          h('select', { 'aria-label': `${label}: what it does`, onchange: (e) => set(kind, { [key]: e.target.value }) }, options.map(([v, l]) => h('option', { value: v, selected: v === cur[key] }, l))),
+          h('select', { 'aria-label': `${label}: what it does`, onchange: (e) => set(kind, { [key]: e.target.value }) }, options.map(([v, l]) => h('option', { value: v, selected: v === cur[key] }, actionWord(cur.entity, v, l)))),
           custom ? h('button', { class: 'round small', 'aria-label': `${label}: back to automatic`, title: 'Back to automatic', onclick: () => reset(kind) }, icon('undo')) : null),
         cur[key] === 'steps' ? stepsEditor(g[kind]?.steps || [], main, (fn) => save((x) => { x.gestures = { ...(x.gestures || {}) }; const gk = (x.gestures[kind] = { ...(x.gestures[kind] || {}), action: 'steps' }); gk.steps = [...(gk.steps || [])]; fn(gk.steps); }))
           : cur[key] !== 'none' ? entityField(`${label} controls`, g[kind]?.entity || '', (v) => set(kind, { entity: v || '' }), null, main ? `This item (${main})` : 'Choose an entity') : null);
