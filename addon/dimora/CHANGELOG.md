@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.30.1
+- Fixed: the one button for a group could unlock a lock or open a garage door. It now leaves locks, and covers that may be doors, closed and says so
+- Fixed: a home could be added twice, and deleting the extra one deleted it for everyone. Doubles become one again
+- Fixed: an older copy of a home could replace a newer one
+- Fixed: changes could stay on one device: when its clock was behind, when the add-on was missed at the start, and 30 minutes after signing in
+- Fixed: "Offer Dimora as a home screen" could not be switched on in the Android app
+- Fixed: looking up an address stops with a message when OpenStreetMap does not answer, and an estimated storey height is no longer shown as measured
+
 ## 0.30.0
 - Dimora: Nidorama 0.29.0 under its own name, icon and app id, so it installs beside Nidorama. Based on Nidorama, by the Nidorama authors
 - Start from an address: type your address and Dimora draws the outside of your building from OpenStreetMap, with a plan for each floor, the roof, a first guess at the windows and front door, and the buildings and street around it. Nothing is sent until you press Look up

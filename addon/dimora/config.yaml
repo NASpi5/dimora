@@ -1,5 +1,5 @@
 name: Dimora
-version: "0.30.0"
+version: "0.30.1"
 slug: dimora
 description: Floor-plan home controller, a fork of Nidorama. Look down into your home and tap the things in it.
 url: https://github.com/NASpi5/dimora

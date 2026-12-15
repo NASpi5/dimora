@@ -66,14 +66,14 @@ answers on port 8766 for wall tablets and browsers. It can be installed next to 
   (the London terrace).
 - `android/`: Capacitor shell for the APK (launcher mode, open-HA-app button, file export).
 - `addon/dimora/`, `Dockerfile.addon`, `repository.yaml`: the Home Assistant add-on.
-- `docs/home-format.md`: the home file format. `test/`: tests for the address importer.
+- `docs/home-format.md`: the home file format. `test/`: tests for the address importer, group buttons and sync.
 
 ## Developing
 
 ```sh
 npm install
 npm run dev            # http://localhost:5173
-npm test               # the address importer, on a made-up street (no network)
+npm test               # address importer, group buttons and sync (no network; Node 22)
 npm run android:sync   # build + copy into android/ (then open android/ in Android Studio)
 ```
 
