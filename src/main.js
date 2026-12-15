@@ -204,11 +204,20 @@ function connect() {
   ensureDemoEntities();
   renderStatus();
   syncFromStates();
-  connectAddon({ haUrl: device.haUrl, token: haToken(), addonUrl: device.addonUrl }).then(() => { householdSync(); if (syncedWith) syncMyModels(syncedWith); if (!cur) renderWelcome(); if (view.styleId === 'photo' && level()) applyPhoto(); });
+  lookForAddon();
+}
+/** Find the add-on and use what it has. */
+async function lookForAddon() {
+  if (!(await connectAddon({ haUrl: device.haUrl, token: haToken(), addonUrl: device.addonUrl }))) return;
+  householdSync();
+  if (syncedWith) syncMyModels(syncedWith);
+  if (!cur) renderWelcome();
+  if (view.styleId === 'photo' && level()) applyPhoto();
 }
 /** Pick up what others in the household changed (never while this device is in the middle of editing). */
 function householdSync() { if (!editMode && !document.querySelector('.modal-wrap')) syncHousehold().catch(() => {}); }
-setInterval(householdSync, 45000);
+// The add-on can be away at the start, or this device too busy drawing to hear its answer in time: then look again.
+setInterval(() => { if (remote.base) householdSync(); else if (syncedWith) lookForAddon(); }, 45000);
 
 // "Sign in to Home Assistant": the login page is Home Assistant's own, on the user's own machine.
 function haSignIn(url) {
