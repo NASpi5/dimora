@@ -204,7 +204,7 @@ export class DemoConnection extends Emitter {
       if (d === 'light' && attrs.supported_color_modes.length > 1) Object.assign(attrs, { min_color_temp_kelvin: 2200, max_color_temp_kelvin: 6500, color_temp_kelvin: 2700 });
       if (d === 'climate') Object.assign(attrs, { temperature: 21, current_temperature: 19.5, hvac_modes: /air|ac_|hvac|cool/.test(id) ? ['off', 'heat', 'cool', 'auto'] : ['off', 'heat'], min_temp: 5, max_temp: 30, target_temp_step: 0.5 });
       if (d === 'fan') Object.assign(attrs, { percentage: 0, percentage_step: 25, oscillating: false });
-      if (d === 'cover') attrs.current_position = 0;
+      if (d === 'cover') Object.assign(attrs, { current_position: 0, device_class: /garage|gate|door/.test(id) ? 'garage' : 'blind' });
       if (d === 'media_player') Object.assign(attrs, { volume_level: 0.4, source_list: ['TV', 'Music', 'Radio'], source: 'TV' });
       let state = 'off';
       if (d === 'input_select') { state = 'Auto'; attrs.options = ['Auto', 'Off']; }

@@ -57,6 +57,7 @@ export class HomeyConnection {
       state = caps.onoff && v('onoff') === false ? 'off' : 'heat';
       Object.assign(attributes, { temperature: v('target_temperature'), current_temperature: v('measure_temperature'), min_temp: caps.target_temperature?.min ?? 5, max_temp: caps.target_temperature?.max ?? 30, target_temp_step: caps.target_temperature?.step || 0.5 });
     } else if (domain === 'cover') {
+      attributes.device_class = { blinds: 'blind', curtain: 'curtain', sunshade: 'awning', windowcoverings: 'shade' }[d.class];
       state = caps.windowcoverings_set ? (v('windowcoverings_set') > 0.02 ? 'open' : 'closed') : v('windowcoverings_state') === 'down' ? 'closed' : 'open';
     } else if (domain === 'lock') state = v('locked') ? 'locked' : 'unlocked';
     else {

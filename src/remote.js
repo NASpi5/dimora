@@ -38,7 +38,7 @@ export const putAsset = (kind, name, blob) => (remote.base ? addon(`assets/${kin
 
 export const listAssets = async (kind) => { try { return (await (await addon(`list/${kind}`)).json()).files || []; } catch { return []; } };
 /** What a shared JSON file says: null if there is none (or it is damaged), undefined if the add-on did not answer. */
-export const getJSON = async (kind, name) => { try { return await (await addon(`assets/${kind}/${name}`)).json(); } catch (e) { return e.status === 404 || e instanceof SyntaxError ? null : undefined; } };
+export const getJSON = async (kind, name) => { try { return await (await addon(`assets/${kind}/${name}`)).json(); } catch (e) { return e.status === 404 || e.name === 'SyntaxError' ? null : undefined; } };
 export const putJSON = (kind, name, value) => putAsset(kind, name, new Blob([JSON.stringify(value)], { type: 'application/json' }));
 
 /** Used by the local store when a photo or model is not on this device. */

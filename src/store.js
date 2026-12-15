@@ -29,12 +29,15 @@ export async function initStore() {
   await carryOver(async () => !(await getBlob(LIB_KEY)), putBlob).catch(() => {});
   let saved = await getBlob(LIB_KEY);
   if (!saved) { saved = read(LIB_KEY, null); if (saved) await putBlob(LIB_KEY, saved).catch(() => {}); }
-  if (saved) Object.assign(lib, { homes: saved.homes || [], deleted: saved.deleted || {} });
+  // Earlier versions could add a home twice, and deleting the "extra" one deletes both. The first is the one that is used.
+  if (saved) Object.assign(lib, { homes: (saved.homes || []).filter((hm, i, all) => all.findIndex((x) => x.id === hm.id) === i), deleted: saved.deleted || {} });
 }
 const persist = () => putBlob(LIB_KEY, JSON.parse(JSON.stringify(lib))).catch((e) => console.warn('Could not save library', e));
 /** Write the library to the device now and wait for it (before a reload; saves are otherwise delayed a moment). */
 export const saveNow = () => { clearTimeout(saveTimer); return persist(); };
 
+/** The date of a save: later than the version it changes, even if this device's clock is behind. The fraction keeps two such saves apart. */
+const after = (t) => Math.max(Date.now(), (t || 0) + 1 + Math.random());
 const listeners = new Set();
 export const onLibraryChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = (why) => { for (const fn of listeners) fn(why); };
@@ -175,6 +178,7 @@ export async function importHome(text, { copy = false } = {}) {
   for (const [id, dataURL] of Object.entries(home.photos || {})) await putBlob(`photo/${id}`, await dataURLToBlob(dataURL)).catch(() => {});
   delete home.photos;
   const i = lib.homes.findIndex((h) => h.id === home.id);
+  home.updatedAt = after(Math.max(lib.homes[i]?.updatedAt || 0, lib.deleted[home.id] || 0));
   if (i >= 0) lib.homes[i] = home; else lib.homes.push(home);
   delete lib.deleted[home.id];
   saveLibrary('homes');
@@ -225,8 +229,8 @@ export async function fetchPhotoFromHA(id) {
 }
 
 export function deleteHome(id) {
+  lib.deleted[id] = after(getHome(id)?.updatedAt);
   lib.homes = lib.homes.filter((h) => h.id !== id);
-  lib.deleted[id] = Date.now();
   saveLibrary('homes');
 }
 
@@ -277,9 +281,9 @@ export async function syncHousehold() {
   }
   for (const f of files) {
     if (!f.name.endsWith('.json') || f.name.startsWith('_')) continue;
-    const id = f.name.slice(0, -5), local = getHome(id);
-    if (local && f.modified <= (local.syncedAt || 0)) continue; // nothing new in the shared copy since we last looked
-    const r = await getJSON('homes', f.name);
+    const id = f.name.slice(0, -5);
+    if (f.modified <= (getHome(id)?.syncedAt || 0)) continue; // nothing new in the shared copy since we last looked
+    const r = await getJSON('homes', f.name), local = getHome(id); // after the wait: Home Assistant's copy may have arrived meanwhile
     if (!r?.levels || lib.deleted[r.id] > (r.updatedAt || 0)) continue;
     if (!local) {
       if (r.levels.length || (r.pages || []).length) { lib.homes.push({ ...r, syncedAt: f.modified }); pushed.set(r.id, r.updatedAt); changed = true; }
@@ -318,7 +322,7 @@ export function mutate(home, fn, { undoable = true } = {}) {
     s.redo.length = 0;
   }
   fn(home);
-  home.updatedAt = Date.now();
+  home.updatedAt = after(home.updatedAt);
   saveLibrary('edit');
 }
 function swap(home, from, to) {
@@ -328,7 +332,7 @@ function swap(home, from, to) {
   if (!snap) return null;
   const back = JSON.parse(snap);
   s[to].push(JSON.stringify(home));
-  back.updatedAt = Date.now();
+  back.updatedAt = after(home.updatedAt);
   lib.homes[i] = back;
   s.of = back;
   saveLibrary('undo');

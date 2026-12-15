@@ -6,7 +6,7 @@ import { device, saveDevice } from './store.js';
 import { remote, addon, getJSON, putJSON } from './remote.js';
 import { cleanModel } from './models.js';
 
-let userId = null, listeners = new Set();
+let userId = null, latest = null, listeners = new Set();
 export const myModels = () => (device.models || []).filter((m) => !device.modelsGone?.[m.id]);
 export const onMyModels = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 const changed = () => { saveDevice(); for (const fn of listeners) fn(); push(); };
@@ -29,23 +29,25 @@ export function forgetModel(id) {
 }
 
 // ---------- with the add-on, per Home Assistant user ----------
-const file = () => `${userId}/models.json`;
+const file = (id) => `${id}/models.json`;
 let pushing = null;
 function push() {
   if (!userId || !remote.base) return;
   clearTimeout(pushing);
-  pushing = setTimeout(() => putJSON('mymodels', file(), { models: device.models || [], gone: device.modelsGone || {} }), 800);
+  pushing = setTimeout(() => putJSON('mymodels', file(userId), { models: device.models || [], gone: device.modelsGone || {} }), 800);
 }
 /** After signing in to Home Assistant: learn who this is, then merge their models here and there (newest wins). */
 export async function syncMyModels(conn) {
   const ok = (id) => (/^[\w-]{4,64}$/.test(id || '') ? id : null);
-  userId = null;
+  let who = null;
+  latest = conn;
+  userId = null; // until their models have been read here, nothing is written over them
   // Opened through Home Assistant (ingress): the add-on is told who is signed in. Signed in with an own token: ask Home Assistant.
-  if (remote.base) try { userId = ok((await (await addon('whoami')).json()).id); } catch {}
-  if (!userId && !window.__NIDORAMA_ADDON__) try { userId = ok((await conn._request({ type: 'auth/current_user' }))?.id); } catch {}
-  if (!userId || !remote.base) return;
-  const theirs = await getJSON('mymodels', file());
-  if (theirs === undefined) return; // no answer: what is there must not be written over unseen
+  if (remote.base) try { who = ok((await (await addon('whoami')).json()).id); } catch {}
+  if (!who && !window.__NIDORAMA_ADDON__) try { who = ok((await conn._request({ type: 'auth/current_user' }))?.id); } catch {}
+  if (!who || !remote.base) return;
+  const theirs = await getJSON('mymodels', file(who));
+  if (theirs === undefined) return void setTimeout(() => { if (latest === conn) syncMyModels(conn); }, 30000); // no answer: look again
   const gone = { ...theirs?.gone, ...device.modelsGone };
   const byId = new Map();
   for (const m of [...(theirs?.models || []), ...(device.models || [])]) {
@@ -59,5 +61,6 @@ export async function syncMyModels(conn) {
   device.modelsGone = gone;
   saveDevice();
   for (const fn of listeners) fn();
+  userId = who;
   push();
 }

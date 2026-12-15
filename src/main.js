@@ -204,7 +204,7 @@ function connect() {
   ensureDemoEntities();
   renderStatus();
   syncFromStates();
-  connectAddon({ haUrl: device.haUrl, token: haToken(), addonUrl: device.addonUrl }).then(() => { householdSync(); if (!cur) renderWelcome(); if (view.styleId === 'photo' && level()) applyPhoto(); });
+  connectAddon({ haUrl: device.haUrl, token: haToken(), addonUrl: device.addonUrl }).then(() => { householdSync(); if (syncedWith) syncMyModels(syncedWith); if (!cur) renderWelcome(); if (view.styleId === 'photo' && level()) applyPhoto(); });
 }
 /** Pick up what others in the household changed (never while this device is in the middle of editing). */
 function householdSync() { if (!editMode && !document.querySelector('.modal-wrap')) syncHousehold().catch(() => {}); }
