@@ -29,15 +29,20 @@ export async function initStore() {
   await carryOver(async () => !(await getBlob(LIB_KEY)), putBlob).catch(() => {});
   let saved = await getBlob(LIB_KEY);
   if (!saved) { saved = read(LIB_KEY, null); if (saved) await putBlob(LIB_KEY, saved).catch(() => {}); }
-  // Earlier versions could add a home twice, and deleting the "extra" one deletes both. The first is the one that is used.
-  if (saved) Object.assign(lib, { homes: (saved.homes || []).filter((hm, i, all) => all.findIndex((x) => x.id === hm.id) === i), deleted: saved.deleted || {} });
+  // Earlier versions could add a home twice, and deleting the "extra" one deletes both: make the two one again.
+  const homes = new Map();
+  for (const hm of saved?.homes || []) {
+    const was = homes.get(hm.id);
+    homes.set(hm.id, !was ? hm : (hm.updatedAt || 0) > (was.updatedAt || 0) ? withPrivate(hm, was) : withPrivate(was, hm));
+  }
+  if (saved) Object.assign(lib, { homes: [...homes.values()], deleted: saved.deleted || {} });
 }
 const persist = () => putBlob(LIB_KEY, JSON.parse(JSON.stringify(lib))).catch((e) => console.warn('Could not save library', e));
 /** Write the library to the device now and wait for it (before a reload; saves are otherwise delayed a moment). */
 export const saveNow = () => { clearTimeout(saveTimer); return persist(); };
 
 /** The date of a save: later than the version it changes, even if this device's clock is behind. The fraction keeps two such saves apart. */
-const after = (t) => Math.max(Date.now(), (t || 0) + 1 + Math.random());
+export const after = (t) => Math.max(Date.now(), (t || 0) + 1 + Math.random());
 const listeners = new Set();
 export const onLibraryChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = (why) => { for (const fn of listeners) fn(why); };
@@ -242,6 +247,11 @@ export const getHome = (id) => lib.homes.find((h) => h.id === id);
 // which every person and device in the household reads. No cloud is involved. Newest save wins.
 const isShared = (d) => !d.private;
 const sharedCopy = (home) => ({ ...home, pages: (home.pages || []).filter(isShared), levels: home.levels.filter(isShared) });
+/** A home with the private dashboards that only another copy of it has. */
+function withPrivate(home, other) {
+  const all = (k) => [...(home[k] || []), ...(other[k] || []).filter((d) => d.private && !home[k]?.some((x) => x.id === d.id))];
+  return { ...home, pages: all('pages'), levels: all('levels') };
+}
 const pushed = new Map(); // home id → updatedAt last written to the shared folder
 let pushTimer;
 /** Write what changed here to the shared folder, after a look at what is there: the newest save wins. */
@@ -289,8 +299,7 @@ export async function syncHousehold() {
       if (r.levels.length || (r.pages || []).length) { lib.homes.push({ ...r, syncedAt: f.modified }); pushed.set(r.id, r.updatedAt); changed = true; }
     } else if ((r.updatedAt || 0) > (local.updatedAt || 0)) {
       // Take the household's version, and keep this person's own private dashboards alongside it.
-      const merged = { ...r, pages: [...(r.pages || []), ...(local.pages || []).filter((d) => d.private)], levels: [...r.levels, ...local.levels.filter((d) => d.private)], syncedAt: f.modified };
-      lib.homes[lib.homes.indexOf(local)] = merged;
+      lib.homes[lib.homes.indexOf(local)] = { ...withPrivate(r, local), syncedAt: f.modified };
       pushed.set(r.id, r.updatedAt);
       changed = true;
     } else {

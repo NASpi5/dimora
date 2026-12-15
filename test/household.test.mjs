@@ -21,7 +21,8 @@ const { stepText } = await import('../src/steps.js');
 const { remote } = await import('../src/remote.js');
 const { DemoConnection } = await import('../src/ha.js');
 const { HomeyConnection } = await import('../src/homey.js');
-const { syncMyModels, keepModel } = await import('../src/mymodels.js');
+const { syncMyModels, keepModel, forgetModel, myModels } = await import('../src/mymodels.js');
+const { device } = await import('../src/store.js');
 
 // ---------- one button for a group ----------
 /** A house with these things, as { entity: [state, device class] }, all in one group. `pressed` presses the group's button and says what was sent. */
@@ -90,7 +91,7 @@ function household(t) {
   A.lib.deleted = {}; B.lib.deleted = {};
   remote.base = 'http://addon.test/';
   globalThis.fetch = async (url, { method = 'GET', body } = {}) => {
-    const file = new URL(url).pathname.split('/').at(-1), no = hh.refuse(method, file);
+    const file = new URL(url).pathname.replace(/^\/(assets\/(homes\/)?)?/, ''), no = hh.refuse(method, file);
     if (no === true) throw new TypeError('no answer');
     if (no) return Response.json({ error: 'Refused.' }, { status: no });
     if (file === 'whoami') return Response.json({ id: 'someone' });
@@ -172,11 +173,15 @@ test('a home that arrives from Home Assistant while the folder is read is there 
   assert.equal(A.lib.homes.length, 1);
 });
 
-test('a home that was stored twice is there once after a start', async () => {
-  globalThis.localStorage = { getItem: () => JSON.stringify({ homes: [home('h9', 100), home('h9', 100), home('h10', 100)] }) };
-  await A.initStore();
+test('a home that was stored twice is one again after a start: the newer, with the private dashboards of both', async () => {
+  const twice = [['older', 100, 'mine'], ['newer', 200, 'also mine']].map(([name, updatedAt, own]) =>
+    ({ ...home('h9', updatedAt), name, pages: [{ id: 'kitchen' }, { id: 'in both', private: true }, { id: own, private: true }], levels: [{ id: 'l' }, { id: `${own} too`, private: true }] }));
+  for (const homes of [twice, twice.toReversed()]) {
+    globalThis.localStorage = { getItem: () => JSON.stringify({ homes: [...homes, home('h10', 100)] }) };
+    await A.initStore();
+    assert.deepEqual(A.lib.homes.map((x) => [x.name, ...[...x.pages, ...x.levels].map((d) => d.id)]), [['newer', 'kitchen', 'in both', 'also mine', 'mine', 'l', 'also mine too', 'mine too'], ['h10', 'l']]);
+  }
   delete globalThis.localStorage;
-  assert.deepEqual(A.lib.homes.map((x) => x.id), ['h9', 'h10']);
 });
 
 test('an older copy that got into the folder is replaced by the newer one', async (t) => {
@@ -211,15 +216,40 @@ test('homes deleted on two devices all stay deleted', async (t) => {
   assert.deepEqual(hh.read('_deleted.json'), { y: 20, z: 200 });
 });
 
+const MINE = 'mymodels/someone/models.json';
+const model = (id, name = id) => ({ id, name, parts: [{ shape: 'box', min: [0, 0, 0], max: [1, 1, 1], color: '#aabbcc' }] });
+const names = (models) => models.map((m) => m.name).sort();
+
 test('models kept on other devices stay when the first look at them fails', async (t) => {
-  const hh = household(t), model = (id) => ({ id, name: id, parts: [{ shape: 'box', min: [0, 0, 0], max: [1, 1, 1], color: '#aabbcc' }] });
-  const kept = () => hh.read('models.json').models.map((m) => m.id).sort();
-  hh.put('models.json', { models: [{ ...model('lamp'), updated: 5 }], gone: {} });
-  hh.refuse = (method, file) => method === 'GET' && file === 'models.json';
+  const hh = household(t);
+  device.models = []; device.modelsGone = {};
+  hh.put(MINE, { models: [{ ...model('lamp'), updated: 5 }], gone: {} });
+  hh.refuse = (method, file) => method === 'GET' && file === MINE;
   await syncMyModels({});
   keepModel(model('chair')); await hh.wait(800);
-  assert.deepEqual(kept(), ['lamp']);
+  assert.deepEqual(names(hh.read(MINE).models), ['lamp']);
   hh.refuse = () => false;
   await hh.wait(30000); await hh.wait(800);
-  assert.deepEqual(kept(), ['chair', 'lamp']);
+  assert.deepEqual(names(hh.read(MINE).models), ['chair', 'lamp']);
+});
+
+test('models go to the file of the person who is signed in, also while it is asked again who that is', async (t) => {
+  const hh = household(t);
+  await syncMyModels({});
+  const again = syncMyModels({});
+  await hh.wait(800); await again; await hh.wait(800);
+  assert.deepEqual([...hh.files.keys()], [MINE]);
+});
+
+test('a model that is kept again, changed or deleted counts as newer, even if the clock of this device is behind', async (t) => {
+  const hh = household(t), ahead = Date.now() + 3600e3, opened = async () => { await syncMyModels({}); await hh.wait(800); return names(myModels()); }; // the file is still as it was when it is read
+  device.models = []; device.modelsGone = { lamp: 5 };
+  hh.put(MINE, { models: [{ ...model('lamp'), updated: ahead }], gone: { lamp: 5 } });
+  assert.deepEqual(await opened(), ['lamp']);
+  keepModel(model('lamp', 'new lamp'));
+  assert.deepEqual(await opened(), ['new lamp']);
+  forgetModel('lamp');
+  assert.deepEqual(await opened(), []);
+  keepModel(model('lamp', 'kept again'));
+  assert.deepEqual(await opened(), ['kept again']);
 });

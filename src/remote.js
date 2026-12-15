@@ -10,6 +10,7 @@ export async function connectAddon({ haUrl, token, addonUrl }) {
   remote.base = null;
   remote.info = null;
   const candidates = [[new URL('api/nidorama/', location.href).href, {}]];
+  token = await token; // it may have to be renewed first
   const headers = token ? { authorization: `Bearer ${token}` } : {};
   if (addonUrl) candidates.push([`${addonUrl.replace(/\/$/, '')}/api/nidorama/`, headers]);
   else if (haUrl) { try { const u = new URL(haUrl); candidates.push([`${u.protocol}//${u.hostname}:8766/api/nidorama/`, headers]); } catch {} }

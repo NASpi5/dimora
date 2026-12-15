@@ -191,7 +191,8 @@ app.artUrl = (entity) => {
   if (/^https?:/.test(pic)) return pic;
   return ha.viaProxy ? `ha-picture/${entity}?v=${encodeURIComponent(st(entity)?.attributes?.media_title || '')}` : `${ha.url.replace(/\/$/, '')}${pic}`;
 };
-const haToken = () => device.token || device.haAuth?.access_token || '';
+/** What the add-on is shown: the pasted token, or the sign-in's, which lasts 30 minutes and is renewed here when it is about to run out. */
+const haToken = async () => device.token || (hub.ha?.auth && (await hub.ha._accessToken().catch(() => ''))) || '';
 function connect() {
   const list = [];
   if (window.__NIDORAMA_ADDON__) list.push(new HAConnection({ viaProxy: true }));
@@ -208,14 +209,18 @@ function connect() {
 }
 /** Find the add-on and use what it has. */
 async function lookForAddon() {
-  if (!(await connectAddon({ haUrl: device.haUrl, token: haToken(), addonUrl: device.addonUrl }))) return;
+  const found = await connectAddon({ haUrl: device.haUrl, token: haToken(), addonUrl: device.addonUrl });
+  if (!cur && (found || !syncedWith)) renderWelcome();
+  if (!found) return;
   householdSync();
   if (syncedWith) syncMyModels(syncedWith);
-  if (!cur) renderWelcome();
   if (view.styleId === 'photo' && level()) applyPhoto();
 }
 /** Pick up what others in the household changed (never while this device is in the middle of editing). */
-function householdSync() { if (!editMode && !document.querySelector('.modal-wrap')) syncHousehold().catch(() => {}); }
+async function householdSync() {
+  if (remote.headers.authorization) remote.headers.authorization = `Bearer ${await haToken()}`;
+  if (!editMode && !document.querySelector('.modal-wrap')) syncHousehold().catch(() => {});
+}
 // The add-on can be away at the start, or this device too busy drawing to hear its answer in time: then look again.
 setInterval(() => { if (remote.base) householdSync(); else if (syncedWith || window.__NIDORAMA_ADDON__) lookForAddon(); }, 45000);
 
@@ -2114,7 +2119,7 @@ function addonGuide() {
 }
 function addonSection(redraw) {
   const addonIn = h('input', { type: 'url', value: device.addonUrl || '', placeholder: 'found automatically (port 8766)', autocomplete: 'off' });
-  addonIn.addEventListener('change', async () => { device.addonUrl = addonIn.value.trim(); saveDevice(); await connectAddon({ haUrl: device.haUrl, token: haToken(), addonUrl: device.addonUrl }); redraw(); });
+  addonIn.addEventListener('change', async () => { device.addonUrl = addonIn.value.trim(); saveDevice(); await lookForAddon(); redraw(); });
   return [
     h('h3', {}, 'Dimora add-on'),
     h('p', { class: 'hint' + (remote.info ? '' : ' bad') }, remote.info
